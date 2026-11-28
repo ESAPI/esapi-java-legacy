@@ -447,8 +447,6 @@ public class SecurityWrapperRequestTest {
     }
     @Test
     public void testGetCookieNullRequestCookies() {
-      //FIXME:  This may not be needed
-        //                   Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
           Mockito.when(mockRequest.getCookies()).thenReturn(null);
           SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
           Cookie[] cookies = request.getCookies();
@@ -458,8 +456,6 @@ public class SecurityWrapperRequestTest {
     public void testGetCookieSkipOnBadName() throws Exception {
         Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
-        //FIXME:  This may not be needed
-        // Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(SECURITY_CONFIGURATION_TEST_LENGTH);
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
@@ -502,8 +498,6 @@ public class SecurityWrapperRequestTest {
         Cookie[] stubCookies = new Cookie[] {ck1};
         Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-      //FIXME:  This may not be needed
-        //         Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getName());
         Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenAnswer(exceptionAnswer);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);

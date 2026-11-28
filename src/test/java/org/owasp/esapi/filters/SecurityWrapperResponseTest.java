@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.owasp.esapi.PropNames.DISABLE_INTRUSION_DETECTION;
 
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
@@ -67,9 +66,6 @@ public class SecurityWrapperResponseTest {
                     .thenReturn(mockLogger);
             mockedESAPI.when(ESAPI::securityConfiguration)
                     .thenReturn(mockSecConfig);
-
-            //FIXME:  This may not be needed
-            // Mockito.when(mockSecConfig.getBooleanProp(DISABLE_INTRUSION_DETECTION)).thenReturn(true);
 
             goodHeaderName = testName.getMethodName() + "_goodHeaderName";
             goodHeaderValue = testName.getMethodName() + "_goodHeaderValue";
@@ -657,8 +653,6 @@ public class SecurityWrapperResponseTest {
         HttpServletResponse servResp = mock(HttpServletResponse.class);
         SecurityWrapperResponse resp = new SecurityWrapperResponse(servResp);
         SecurityWrapperResponse spyResp = spy(resp);
-        //FIXME:  This may not be needed
-        //         Mockito.doCallRealMethod().when(spyResp).addHeader("Foo", TestUtils.generateStringOfLength(4097));
         resp.addHeader("Foo", TestUtils.generateStringOfLength(4097));
         verify(servResp, times(0)).addHeader("Foo", "bar");
     }
