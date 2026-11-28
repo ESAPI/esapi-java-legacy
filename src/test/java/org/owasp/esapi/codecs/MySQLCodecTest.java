@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 import org.mockito.Mockito;
 import org.owasp.esapi.codecs.MySQLCodec.Mode;
-import org.powermock.reflect.Whitebox;
 /**
  * Tests to show {@link MySQLCodec} with {@link Mode#ANSI}
  * comply with the OWASP Escaping recommendations
@@ -322,17 +322,25 @@ public class MySQLCodecTest {
 
     }
     @Test
-    public void testCreateAnsiByInt() {
+    public void testCreateAnsiByInt() throws Exception {
         MySQLCodec codec = new MySQLCodec(MySQLCodec.ANSI_MODE);
-        Object configMode = Whitebox.getInternalState(codec, "mode");
-        Assert.assertEquals(Mode.ANSI, configMode);
+        Object configMode = getField(codec, "mode");
+        assertEquals(Mode.ANSI, configMode);
     }
+
     @Test
-    public void testCreateStandardByInt() {
+    public void testCreateStandardByInt() throws Exception {
         MySQLCodec codec = new MySQLCodec(MySQLCodec.MYSQL_MODE);
-        Object configMode = Whitebox.getInternalState(codec, "mode");
-        Assert.assertEquals(Mode.STANDARD, configMode);
+        Object configMode = getField(codec, "mode");
+        assertEquals(Mode.STANDARD, configMode);
     }
+
+    private Object getField(Object target, String fieldName) throws Exception {
+        Field field = target.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        return field.get(target);
+    }
+
     @Test
     public void testCreateUnsupportedModeByInt() {
         String message = String.format("No Mode for %s. Valid references are MySQLStandard: %s or ANSI: %s", Integer.MIN_VALUE, MySQLCodec.MYSQL_MODE, MySQLCodec.ANSI_MODE);
