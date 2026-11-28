@@ -20,7 +20,7 @@ import org.owasp.esapi.SecurityConfiguration;
 import org.owasp.esapi.util.ObjFactory;
 
 @RunWith(MockitoJUnitRunner.class)
-public class DateValidationRulePowerMockTest {
+public class DateValidationRuleDateLeniencyTest {
 
     @Rule
     public TestName testName = new TestName();
