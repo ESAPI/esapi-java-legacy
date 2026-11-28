@@ -11,6 +11,7 @@ import static org.owasp.esapi.PropNames.DISABLE_INTRUSION_DETECTION;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -18,7 +19,9 @@ import org.junit.rules.TestName;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import org.mockito.junit.MockitoJUnitRunner;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Logger;
 import org.owasp.esapi.SecurityConfiguration;
@@ -26,15 +29,8 @@ import org.owasp.esapi.Validator;
 import org.owasp.esapi.errors.ValidationException;
 import org.owasp.esapi.http.MockHttpServletResponse;
 import org.owasp.esapi.util.TestUtils;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PowerMockIgnore;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 
-//@PrepareForTest({SecurityWrapperResponse.class})
-@RunWith(PowerMockRunner.class)
-@PrepareForTest(ESAPI.class)
-@PowerMockIgnore({"com.sun.org.apache.xerces.*", "javax.xml.*", "org.xml.*", "org.w3c.dom.*"})
+@RunWith(MockitoJUnitRunner.class)
 public class SecurityWrapperResponseTest {
     private static final String HEADER_NAME_CONTEXT = "HTTPHeaderName";
     private static final String HEADER_VALUE_CONTEXT = "HTTPHeaderValue";
@@ -56,42 +52,55 @@ public class SecurityWrapperResponseTest {
 
     private String goodHeaderName;
     private String goodHeaderValue;
+    
+    private MockedStatic<ESAPI> mockedESAPI;
 
     @Before
     public void setup() throws Exception {
-        //preconfig will impact other tests unless isolated.  Still don't want to duplicate it though.
         if (testName.getMethodName().startsWith("testSetHeader") ||
-                testName.getMethodName().startsWith("testAddHeader")) {
-            PowerMockito.mockStatic(ESAPI.class);
-            PowerMockito.when(ESAPI.class, SecurityWrapperRequestTest.ESAPI_VALIDATOR_GETTER_METHOD_NAME).thenReturn(mockValidator);
-            PowerMockito.when(ESAPI.class, SecurityWrapperRequestTest.ESAPI_GET_LOGGER_METHOD_NAME, "SecurityWrapperResponse").thenReturn(mockLogger);
-            PowerMockito.when(ESAPI.class, SecurityWrapperRequestTest.ESAPY_SECURITY_CONFIGURATION_GETTER_METHOD_NAME).thenReturn(mockSecConfig);
-            //Is intrusion detection disabled?  A:  Yes, it is off.
-            //This logic is confusing:  True, the value is False...
-            Mockito.when( mockSecConfig.getBooleanProp( DISABLE_INTRUSION_DETECTION ) ).thenReturn(true);
+            testName.getMethodName().startsWith("testAddHeader")) {
+
+            mockedESAPI = Mockito.mockStatic(ESAPI.class);
+
+            mockedESAPI.when(ESAPI::validator).thenReturn(mockValidator);
+            mockedESAPI.when(() -> ESAPI.getLogger("SecurityWrapperResponse"))
+                    .thenReturn(mockLogger);
+            mockedESAPI.when(ESAPI::securityConfiguration)
+                    .thenReturn(mockSecConfig);
+
+            //FIXME:  This may not be needed
+            // Mockito.when(mockSecConfig.getBooleanProp(DISABLE_INTRUSION_DETECTION)).thenReturn(true);
 
             goodHeaderName = testName.getMethodName() + "_goodHeaderName";
             goodHeaderValue = testName.getMethodName() + "_goodHeaderValue";
+        }
+    }
+
+    @After
+    public void tearDown() {
+        if (mockedESAPI != null) {
+            mockedESAPI.close();
+            mockedESAPI = null;
         }
     }
     @Test
     public void testSetHeaderHappyPath() throws Exception {
         String validateNameResponse = goodHeaderName;
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -109,20 +118,20 @@ public class SecurityWrapperResponseTest {
     public void testSetHeaderNameNull() throws Exception {
         String validateNameResponse = null;
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -147,20 +156,20 @@ public class SecurityWrapperResponseTest {
     public void testSetHeaderNameEmpty() throws Exception {
         String validateNameResponse = "     ";
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -184,20 +193,20 @@ public class SecurityWrapperResponseTest {
     @Test
     public void testSetHeaderNameThrowsValidationException() throws Exception {
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenThrow(ValidationException.class);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -224,20 +233,20 @@ public class SecurityWrapperResponseTest {
     public void testSetHeaderValueNull() throws Exception {
         String validateNameResponse = goodHeaderName;
         String validateValueResponse = null;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -262,20 +271,20 @@ public class SecurityWrapperResponseTest {
     public void testSetHeaderValueEmpty() throws Exception {
         String validateNameResponse = goodHeaderName;
         String validateValueResponse = "     ";
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -299,20 +308,20 @@ public class SecurityWrapperResponseTest {
     @Test
     public void testSetHeaderValueThrowsValidationException() throws Exception {
         String validateNameResponse = goodHeaderName;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenThrow(ValidationException.class);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -339,20 +348,20 @@ public class SecurityWrapperResponseTest {
     public void testAddHeaderHappyPath() throws Exception {
         String validateNameResponse = goodHeaderName;
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -370,20 +379,20 @@ public class SecurityWrapperResponseTest {
     public void testAddHeaderNameNull() throws Exception {
         String validateNameResponse = null;
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -408,20 +417,20 @@ public class SecurityWrapperResponseTest {
     public void testAddHeaderNameEmpty() throws Exception {
         String validateNameResponse = "     ";
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -445,20 +454,20 @@ public class SecurityWrapperResponseTest {
     @Test
     public void testAddHeaderNameThrowsValidationException() throws Exception {
         String validateValueResponse = goodHeaderValue;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenThrow(ValidationException.class);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -485,20 +494,20 @@ public class SecurityWrapperResponseTest {
     public void testAddHeaderValueNull() throws Exception {
         String validateNameResponse = goodHeaderName;
         String validateValueResponse = null;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -523,20 +532,20 @@ public class SecurityWrapperResponseTest {
     public void testAddHeaderValueEmpty() throws Exception {
         String validateNameResponse = goodHeaderName;
         String validateValueResponse = "     ";
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateValueResponse);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -560,20 +569,20 @@ public class SecurityWrapperResponseTest {
     @Test
     public void testAddHeaderValueThrowsValidationException() throws Exception {
         String validateNameResponse = goodHeaderName;
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderName),
                 ArgumentMatchers.eq(HEADER_NAME_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenReturn(validateNameResponse);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
+        Mockito.when(mockValidator.getValidInput(anyString(), ArgumentMatchers.eq(goodHeaderValue),
                 ArgumentMatchers.eq(HEADER_VALUE_CONTEXT),
                 ArgumentMatchers.eq(SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH),
                 ArgumentMatchers.eq(false))).thenThrow(ValidationException.class);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR)).thenReturn(
                 SecurityWrapperRequestTest.SECURITY_CONFIGURATION_TEST_LENGTH);
 
         SecurityWrapperResponse response = new SecurityWrapperResponse(mockResponse);
@@ -648,7 +657,8 @@ public class SecurityWrapperResponseTest {
         HttpServletResponse servResp = mock(HttpServletResponse.class);
         SecurityWrapperResponse resp = new SecurityWrapperResponse(servResp);
         SecurityWrapperResponse spyResp = spy(resp);
-        Mockito.doCallRealMethod().when(spyResp).addHeader("Foo", TestUtils.generateStringOfLength(4097));
+        //FIXME:  This may not be needed
+        //         Mockito.doCallRealMethod().when(spyResp).addHeader("Foo", TestUtils.generateStringOfLength(4097));
         resp.addHeader("Foo", TestUtils.generateStringOfLength(4097));
         verify(servResp, times(0)).addHeader("Foo", "bar");
     }
