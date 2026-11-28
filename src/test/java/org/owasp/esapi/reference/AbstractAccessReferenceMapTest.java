@@ -1,70 +1,85 @@
 package org.owasp.esapi.reference;
 
-import java.util.HashMap;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
+
+import java.lang.reflect.Field;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.powermock.reflect.Whitebox;
 
 
 public class AbstractAccessReferenceMapTest {
+    @SuppressWarnings("unchecked")
     @Test
     public void testConcurrentAddDirectReference() throws Exception {
-        @SuppressWarnings("unchecked")
-        final AbstractAccessReferenceMap<Object> map = Mockito.mock(AbstractAccessReferenceMap.class, Mockito.withSettings().useConstructor()
-                .defaultAnswer(Mockito.CALLS_REAL_METHODS)
-                );
+        AbstractAccessReferenceMap<Object> map =
+                mock(AbstractAccessReferenceMap.class,
+                        withSettings()
+                                .useConstructor()
+                                .defaultAnswer(CALLS_REAL_METHODS));
+
         Object indirectObj = new Object();
-        Mockito.when(map.getUniqueReference()).thenReturn(indirectObj);
+        when(map.getUniqueReference()).thenReturn(indirectObj);
 
-        final HashMap<?,?> itod= Whitebox.getInternalState(map, "itod");
+        Map<?, ?> itod = getItod(map);
+        Object toAdd = new Object();
 
-        final Object toAdd = new Object();
+        ExecutorService executor =
+                Executors.newFixedThreadPool(2);
 
-        Runnable addReference1 = new Runnable() {
-            @Override
-            public void run() {
-                map.addDirectReference(toAdd);
-            }
-        };
-        Runnable addReference2 = new Runnable() {
-            @Override
-            public void run() {
-                map.addDirectReference(toAdd);
-            }
-        };
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
 
-        Runnable lockItod = new Runnable() {
-            public void run() {
-                synchronized (itod) {
-                    try {
-                        Thread.sleep(2000);
-                    } catch (InterruptedException e) {
-                        // TODO Auto-generated catch block
-                        e.printStackTrace();
-                    }
-
+        Future<?> first = executor.submit(() -> {
+            synchronized (itod) {
+                locked.countDown();
+                try {
+                    release.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new RuntimeException(e);
                 }
             }
-        };
+            map.addDirectReference(toAdd);
+        });
 
-        Thread lockIndirectRefs = new Thread(lockItod, "Lock Indirect Refs");
-        Thread addRef1Thread = new Thread(addReference1, "Add Ref 1");
-        Thread addRef2Thread = new Thread(addReference2, "Add Ref 2");
-        lockIndirectRefs.start();
-        addRef1Thread.start();
-        addRef2Thread.start();
+        locked.await(5, TimeUnit.SECONDS);
 
-        addRef1Thread.join();
-        addRef2Thread.join();
-        lockIndirectRefs.join();
+        Future<?> second = executor.submit(
+                () -> map.addDirectReference(toAdd));
 
-        Mockito.verify(map,Mockito.times(1)).getUniqueReference();
+        release.countDown();
+
+        first.get(5, TimeUnit.SECONDS);
+        second.get(5, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        verify(map, times(1)).getUniqueReference();
+    }
+    
+    private static Map<?, ?> getItod(
+            AbstractAccessReferenceMap<?> map) throws Exception {
+        Field field =
+                AbstractAccessReferenceMap.class.getDeclaredField("itod");
+        field.setAccessible(true);
+        return (Map<?, ?>) field.get(map);
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     public void verifyNoDuplicateKeysOnUpdateReplace() {
         @SuppressWarnings("unchecked")
