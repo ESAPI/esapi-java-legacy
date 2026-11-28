@@ -24,7 +24,6 @@ import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Encoder;
 import org.owasp.esapi.ValidationErrorList;
 import org.owasp.esapi.errors.ValidationException;
-import org.powermock.reflect.Whitebox;
 
 public class DateValidationRuleTest {
 
@@ -60,7 +59,7 @@ public class DateValidationRuleTest {
     }
     @Test
     public void testCtrSetDateFormat() {
-        DateFormat uitFormat = Whitebox.getInternalState(uit, "format");
+        DateFormat uitFormat = uit.getDateFormat();
         Assert.assertEquals(testFormat, uitFormat);
     }
     @Test
@@ -79,7 +78,7 @@ public class DateValidationRuleTest {
         newFormat = Mockito.spy(newFormat);
 
         uit.setDateFormat(newFormat);
-        DateFormat uitFormat = Whitebox.getInternalState(uit, "format");
+        DateFormat uitFormat = uit.getDateFormat();
         Assert.assertEquals(newFormat, uitFormat);
         Mockito.verify(newFormat).setLenient(acceptLenient);
     }

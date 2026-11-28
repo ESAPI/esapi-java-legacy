@@ -120,4 +120,8 @@ public class DateValidationRule extends BaseValidationRule {
                             + ", input=" + input, e, context);
         }
     }
+    
+    final DateFormat getDateFormat() {
+        return format;
+    }
 }
