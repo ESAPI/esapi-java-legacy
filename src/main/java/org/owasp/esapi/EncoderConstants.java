@@ -21,12 +21,12 @@ public class EncoderConstants {
     }
 
     /**
-     * a-b
+     * a-z
      */
     public final static char[] CHAR_LOWERS = { 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z' };
     public final static Set<Character> LOWERS;
     static {
-        LOWERS = CollectionsUtil.arrayToSet(CHAR_PASSWORD_SPECIALS);
+        LOWERS = CollectionsUtil.arrayToSet(CHAR_LOWERS);
     }
 
     /**
@@ -81,7 +81,7 @@ public class EncoderConstants {
     public final static char[] CHAR_PASSWORD_LOWERS = { 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z' };
     public final static Set<Character> PASSWORD_LOWERS;
     static {
-        PASSWORD_LOWERS = CollectionsUtil.arrayToSet(CHAR_ALPHANUMERICS);
+        PASSWORD_LOWERS = CollectionsUtil.arrayToSet(CHAR_PASSWORD_LOWERS);
     }
 
     /**
