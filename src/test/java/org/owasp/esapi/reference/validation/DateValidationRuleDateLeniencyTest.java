@@ -3,6 +3,7 @@ package org.owasp.esapi.reference.validation;
 import java.text.DateFormat;
 import java.util.Locale;
 
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
@@ -11,18 +12,15 @@ import org.junit.rules.TestName;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.mockito.internal.verification.VerificationModeFactory;
+import org.mockito.junit.MockitoJUnitRunner;
 import org.owasp.esapi.Encoder;
 import org.owasp.esapi.SecurityConfiguration;
 import org.owasp.esapi.util.ObjFactory;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 
-@RunWith(PowerMockRunner.class)
-@PrepareForTest({ObjFactory.class})
-public class DateValidationRulePowerMockTest {
+@RunWith(MockitoJUnitRunner.class)
+public class DateValidationRuleDateLeniencyTest {
 
     @Rule
     public TestName testName = new TestName();
@@ -32,13 +30,24 @@ public class DateValidationRulePowerMockTest {
     @Mock
     private SecurityConfiguration mockSecConfig;
 
+    private MockedStatic<ObjFactory> mockedObjFactory;
+
     @Before
-    public void configureStaticContexts() throws Exception {
-        PowerMockito.mockStatic(ObjFactory.class);
-        PowerMockito.when(ObjFactory.class, "make", ArgumentMatchers.anyString(), ArgumentMatchers.eq("SecurityConfiguration")).thenReturn(mockSecConfig);
+    public void configureStaticContexts() {
+        mockedObjFactory = Mockito.mockStatic(ObjFactory.class);
+        mockedObjFactory.when(() ->
+        ObjFactory.<SecurityConfiguration>make(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.eq("SecurityConfiguration")))
+        .thenReturn(mockSecConfig);
 
         mockEncoder = Mockito.mock(Encoder.class);
         testFormat = Mockito.spy(testFormat);
+    }
+
+    @After
+    public void closeStaticMock() {
+        mockedObjFactory.close();
     }
     @Test
     public void testSetDateFormatLenientTrueFromCtr() {
@@ -55,10 +64,13 @@ public class DateValidationRulePowerMockTest {
         Mockito.verify(testFormat, Mockito.times(1)).setLenient(true);
         Mockito.verify(testFormat, Mockito.times(0)).setLenient(false);
 
-        PowerMockito.verifyStatic(ObjFactory.class, VerificationModeFactory.times(1));
-        ObjFactory.make(ArgumentMatchers.anyString(), ArgumentMatchers.eq("SecurityConfiguration"));
-
-        PowerMockito.verifyNoMoreInteractions(ObjFactory.class);
+        mockedObjFactory.verify(() ->
+        ObjFactory.<SecurityConfiguration>make(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.eq("SecurityConfiguration")),
+        Mockito.times(1));
+        mockedObjFactory.verifyNoMoreInteractions();
+        Mockito.verifyNoMoreInteractions(ObjFactory.class);
 
 
     }
@@ -77,10 +89,13 @@ public class DateValidationRulePowerMockTest {
         Mockito.verify(testFormat, Mockito.times(0)).setLenient(true);
         Mockito.verify(testFormat, Mockito.times(1)).setLenient(false);
 
-        PowerMockito.verifyStatic(ObjFactory.class, VerificationModeFactory.times(1));
-        ObjFactory.make(ArgumentMatchers.anyString(), ArgumentMatchers.eq("SecurityConfiguration"));
-
-        PowerMockito.verifyNoMoreInteractions(ObjFactory.class);
+        mockedObjFactory.verify(() ->
+        ObjFactory.<SecurityConfiguration>make(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.eq("SecurityConfiguration")),
+        Mockito.times(1));
+        mockedObjFactory.verifyNoMoreInteractions();
+        Mockito.verifyNoMoreInteractions(ObjFactory.class);
     }
     @Test
     public void testSetDateFormatLenientFalseFromSetter() {
@@ -103,10 +118,13 @@ public class DateValidationRulePowerMockTest {
         Mockito.verify(testFormat, Mockito.times(0)).setLenient(true);
         Mockito.verify(testFormat, Mockito.times(1)).setLenient(false);
 
-        PowerMockito.verifyStatic(ObjFactory.class, VerificationModeFactory.times(2));
-        ObjFactory.make(ArgumentMatchers.anyString(), ArgumentMatchers.eq("SecurityConfiguration"));
-
-        PowerMockito.verifyNoMoreInteractions(ObjFactory.class);
+        mockedObjFactory.verify(() ->
+        ObjFactory.<SecurityConfiguration>make(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.eq("SecurityConfiguration")),
+        Mockito.times(2));
+        mockedObjFactory.verifyNoMoreInteractions();
+        Mockito.verifyNoMoreInteractions(ObjFactory.class);
     }
     @Test
     public void testSetDateFormatLenientTrueFromSetter() {
@@ -129,9 +147,12 @@ public class DateValidationRulePowerMockTest {
         Mockito.verify(testFormat, Mockito.times(1)).setLenient(true);
         Mockito.verify(testFormat, Mockito.times(0)).setLenient(false);
 
-        PowerMockito.verifyStatic(ObjFactory.class, VerificationModeFactory.times(2));
-        ObjFactory.make(ArgumentMatchers.anyString(), ArgumentMatchers.eq("SecurityConfiguration"));
-
-        PowerMockito.verifyNoMoreInteractions(ObjFactory.class);
+        mockedObjFactory.verify(() ->
+        ObjFactory.<SecurityConfiguration>make(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.eq("SecurityConfiguration")),
+        Mockito.times(2));
+        mockedObjFactory.verifyNoMoreInteractions();
+        Mockito.verifyNoMoreInteractions(ObjFactory.class);
     }
 }
