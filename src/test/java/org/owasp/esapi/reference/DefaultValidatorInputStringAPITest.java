@@ -220,8 +220,8 @@ public class DefaultValidatorInputStringAPITest {
 
         StringValidationRule ruleMock = stringRuleConstruction.constructed().get(0);
         verify(ruleMock, times(1)).addWhitelistPattern(TEST_PATTERN);
-        verify(ruleMock, times(0)).setAllowNull(true);
-        verify(ruleMock, times(1)).setAllowNull(false);
+        verify(ruleMock, times(1)).setAllowNull(true);
+        verify(ruleMock, times(0)).setAllowNull(false);
         verify(ruleMock, times(1)).setMaximumLength(testMaximumLength);
         verify(ruleMock, times(1)).setCanonicalize(true);
         verify(ruleMock, times(1)).getValid(contextStr, contextStr);
