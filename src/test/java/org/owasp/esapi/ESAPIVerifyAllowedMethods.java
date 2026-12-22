@@ -1,7 +1,9 @@
 package org.owasp.esapi;
 
-import org.bouncycastle.crypto.modes.CBCModeCipher;
-import org.junit.Assert;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.Test;
 import org.mockito.Mockito;
 import org.owasp.esapi.errors.ConfigurationException;
@@ -9,60 +11,59 @@ import org.owasp.esapi.errors.ConfigurationException;
 
 public class ESAPIVerifyAllowedMethods {
 
-	@Test (expected = IllegalArgumentException.class)
-	public void verifyNulParamThrows() {
-		ESAPI.isMethodExplicityEnabled(null);
-	}
-	
-	@Test (expected = IllegalArgumentException.class)
-	public void verifyEmptyNoWhitespaceParameterThrows() {
-		ESAPI.isMethodExplicityEnabled("");
-	}
-	
-	@Test (expected = IllegalArgumentException.class)
-	public void verifyEmptyOnlyWhitespaceParameterThrows() {
-		ESAPI.isMethodExplicityEnabled("   ");
-	}
-	
-	@Test (expected = IllegalArgumentException.class)
-	public void verifyEmptyOnlyTabWhitespaceParameterThrows() {
-		ESAPI.isMethodExplicityEnabled("\t");
-	}
-	
-	@Test (expected = IllegalArgumentException.class)
-	public void verifyEmptyOnlyNewlineWhitespaceParameterThrows() {
-		ESAPI.isMethodExplicityEnabled("\n");
-	}
-	
-	
-	
-	@Test (expected = IllegalArgumentException.class)
-	public void verifyNonEsapiPackageParameterThrows() {
-		ESAPI.isMethodExplicityEnabled("com.myPackage.myScope.method");
-	}
-	@Test 
-	public void verifyUnknownMethodFailsEnableCheck() {
-		Assert.assertFalse(ESAPI.isMethodExplicityEnabled("org.owasp.esapi.reference.DefaultEncoder.encodeForSQ"));
-	}
-	
-	@Test 
-	public void verifyDefinedRestrictionIsCaught() {
-		Assert.assertTrue(ESAPI.isMethodExplicityEnabled("org.owasp.esapi.reference.DefaultEncoder.encodeForSQL"));
-	}
-	
-	@Test 
-	public void testMissingPropertyReturnsFalse() {
-		try {
-		SecurityConfiguration mockConfig = Mockito.mock(SecurityConfiguration.class);
-		Mockito.when(mockConfig.getStringProp("ESAPI.dangerouslyAllowUnsafeMethods.methodNames")).thenThrow(ConfigurationException.class);
-		ESAPI.override(mockConfig);
-		
-		Assert.assertFalse(ESAPI.isMethodExplicityEnabled("org.owasp.esapi.thisValueDoesNotMatter"));
-		Mockito.verify(mockConfig, Mockito.times(1)).getStringProp("ESAPI.dangerouslyAllowUnsafeMethods.methodNames");
-		} finally {
-			ESAPI.override(null);
-		}
-		
-	}
+    @Test
+    public void verifyNulParamThrows() {
+        assertThrows(IllegalArgumentException.class, () -> ESAPI.isMethodExplicityEnabled(null));
+    }
+
+    @Test
+    public void verifyEmptyNoWhitespaceParameterThrows() {
+        assertThrows(IllegalArgumentException.class, () -> ESAPI.isMethodExplicityEnabled(""));
+    }
+
+    @Test
+    public void verifyEmptyOnlyWhitespaceParameterThrows() {
+        assertThrows(IllegalArgumentException.class, () -> ESAPI.isMethodExplicityEnabled("   "));
+    }
+
+    @Test
+    public void verifyEmptyOnlyTabWhitespaceParameterThrows() {
+        assertThrows(IllegalArgumentException.class, () -> ESAPI.isMethodExplicityEnabled("\t"));
+    }
+
+    @Test
+    public void verifyEmptyOnlyNewlineWhitespaceParameterThrows() {
+        assertThrows(IllegalArgumentException.class, () -> ESAPI.isMethodExplicityEnabled("\n"));
+    }
+
+    @Test
+    public void verifyNonEsapiPackageParameterThrows() {
+        assertThrows(IllegalArgumentException.class, () -> ESAPI.isMethodExplicityEnabled("com.myPackage.myScope.method"));
+    }
+
+    @Test
+    public void verifyUnknownMethodFailsEnableCheck() {
+        assertFalse(ESAPI.isMethodExplicityEnabled("org.owasp.esapi.reference.DefaultEncoder.encodeForSQ"));
+    }
+
+    @Test
+    public void verifyDefinedRestrictionIsCaught() {
+        assertTrue(ESAPI.isMethodExplicityEnabled("org.owasp.esapi.reference.DefaultEncoder.encodeForSQL"));
+    }
+
+    @Test
+    public void testMissingPropertyReturnsFalse() {
+        try {
+            SecurityConfiguration mockConfig = Mockito.mock(SecurityConfiguration.class);
+            Mockito.when(mockConfig.getStringProp("ESAPI.dangerouslyAllowUnsafeMethods.methodNames")).thenThrow(ConfigurationException.class);
+            ESAPI.override(mockConfig);
+
+            assertFalse(ESAPI.isMethodExplicityEnabled("org.owasp.esapi.thisValueDoesNotMatter"));
+            Mockito.verify(mockConfig, Mockito.times(1)).getStringProp("ESAPI.dangerouslyAllowUnsafeMethods.methodNames");
+        } finally {
+            ESAPI.override(null);
+        }
+    }
+
 	
 }
