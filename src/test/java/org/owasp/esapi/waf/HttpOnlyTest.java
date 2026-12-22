@@ -15,6 +15,8 @@
  */
 package org.owasp.esapi.waf;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.IOException;
 
 import javax.servlet.ServletException;
@@ -23,7 +25,7 @@ import javax.servlet.ServletResponse;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.http.MockFilterChain;
 
 

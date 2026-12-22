@@ -20,7 +20,7 @@ import java.net.URL;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.http.MockFilterChain;
 import org.owasp.esapi.http.MockHttpServletRequest;
 

@@ -15,6 +15,8 @@
  */
 package org.owasp.esapi.waf;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.net.URL;
 
 import javax.servlet.http.HttpServletResponse;

@@ -15,9 +15,11 @@
  */
 package org.owasp.esapi.waf;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.net.URL;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.http.MockHttpServletRequest;
 
 
