@@ -15,9 +15,9 @@
  */
 package org.owasp.esapi.filters;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.owasp.esapi.http.MockHttpServletRequest;
@@ -65,7 +65,7 @@ public class SafeRequestTest {
         assertNull(request.getParameterValues(paramName));
 
         SecurityWrapperRequest safeRequest = new SecurityWrapperRequest(request);
-        assertNull("Expecting null value to be returned for non-existent parameter.", safeRequest.getParameterValues(paramName));
+        assertNull(safeRequest.getParameterValues(paramName), "Expecting null value to be returned for non-existent parameter.");
     }
     @Test
     public void testGetParameterValuesReturnsCorrectValueWhenParameterExistsInRequest() {

@@ -1,9 +1,9 @@
 package org.owasp.esapi.util;
 
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.security.Key;
 
@@ -36,7 +36,7 @@ public class ObjFactoryTest {
         Key key = null;
         try {
             key = ObjFactory.make("java.security.Key", "Key");
-            assertFalse("Should not be reached - interface or abstract class", key != null);
+            assertFalse(key != null, "Should not be reached - interface or abstract class");
         } catch(ConfigurationException ex) {
             Throwable cause = ex.getCause();
             assertTrue( cause instanceof InstantiationException);
@@ -59,7 +59,7 @@ public class ObjFactoryTest {
             // this should cause an IllegalAccessException to be thrown because it has no public,
             // no-arg CTOR. However, it doesn't. It throws a InstantiationException instead.
             oft = ObjFactory.make(ConstructorTestTarget.class.getName(), "ConstructorTestTarget");
-            assertFalse("Should not be reached - no public CTOR", oft != null);
+            assertFalse(oft != null, "Should not be reached - no public CTOR");
         } catch(ConfigurationException ex) {
             Throwable cause = ex.getCause();
             // assertTrue( cause instanceof IllegalAccessException);
@@ -76,7 +76,7 @@ public class ObjFactoryTest {
 
         try {
             obj = ObjFactory.make("kevin.wall.HasNoClass", "Object");
-            assertFalse("Should not be reached - no such class", obj != null);
+            assertFalse(obj != null, "Should not be reached - no such class");
         } catch(ConfigurationException ex) {
             Throwable cause = ex.getCause();
             assertTrue( cause instanceof ClassNotFoundException);
@@ -92,13 +92,13 @@ public class ObjFactoryTest {
         Key key = null;
         try {
             key = ObjFactory.make("java.lang.String", "testMakeNotASubclass");
-            assertFalse("Should not be reached - not a subclass", key != null);
+            assertFalse(key != null, "Should not be reached - not a subclass");
         } catch(ConfigurationException ex) {
             Throwable cause = ex.getCause();
             System.out.println("DEBUG: Cause was: " + cause.getClass().getName());
             assertTrue( cause instanceof ClassCastException);
         } catch(ClassCastException ccex) {
-            assertTrue("Caught expected class cast exception", true);
+            assertTrue(true, "Caught expected class cast exception");
         }
     }
 
@@ -110,7 +110,7 @@ public class ObjFactoryTest {
         Object obj = null;
         try {
             obj = ObjFactory.make("", "testMakeEmptyClassName");
-            assertFalse("Should not be reached - not a subclass", obj != null);
+            assertFalse(obj != null, "Should not be reached - not a subclass");
         } catch(ConfigurationException ex) {
             Throwable cause = ex.getCause();
             assertTrue( cause instanceof IllegalArgumentException);

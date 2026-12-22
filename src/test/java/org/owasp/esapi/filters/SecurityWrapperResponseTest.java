@@ -1,26 +1,27 @@
 package org.owasp.esapi.filters;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.lang.reflect.Method;
+
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestName;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Logger;
 import org.owasp.esapi.SecurityConfiguration;
@@ -29,16 +30,13 @@ import org.owasp.esapi.errors.ValidationException;
 import org.owasp.esapi.http.MockHttpServletResponse;
 import org.owasp.esapi.util.TestUtils;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class SecurityWrapperResponseTest {
     private static final String HEADER_NAME_CONTEXT = "HTTPHeaderName";
     private static final String HEADER_VALUE_CONTEXT = "HTTPHeaderValue";
     private static final String SEC_CTX_MAX_HEADER_NAME_SIZE_ATTR = "HttpUtilities.MaxHeaderNameSize";
     private static final String SEC_CTX_MAX_HEADER_VALUE_SIZE_ATTR = "HttpUtilities.MaxHeaderValueSize";
 
-
-    @Rule
-    public TestName testName = new TestName();
 
     @Mock
     private HttpServletResponse mockResponse;
@@ -54,10 +52,11 @@ public class SecurityWrapperResponseTest {
     
     private MockedStatic<ESAPI> mockedESAPI;
 
-    @Before
-    public void setup() throws Exception {
-        if (testName.getMethodName().startsWith("testSetHeader") ||
-            testName.getMethodName().startsWith("testAddHeader")) {
+    @BeforeEach
+    public void setup(TestInfo testInfo) throws Exception {
+        String methodName = testInfo.getTestMethod().map(Method::getName).orElse("unknown");
+        if (methodName.startsWith("testSetHeader") ||
+            methodName.startsWith("testAddHeader")) {
 
             mockedESAPI = Mockito.mockStatic(ESAPI.class);
 
@@ -67,12 +66,13 @@ public class SecurityWrapperResponseTest {
             mockedESAPI.when(ESAPI::securityConfiguration)
                     .thenReturn(mockSecConfig);
 
-            goodHeaderName = testName.getMethodName() + "_goodHeaderName";
-            goodHeaderValue = testName.getMethodName() + "_goodHeaderValue";
+            goodHeaderName = methodName + "_goodHeaderName";
+            goodHeaderValue = methodName + "_goodHeaderValue";
         }
     }
 
-    @After
+
+    @AfterEach
     public void tearDown() {
         if (mockedESAPI != null) {
             mockedESAPI.close();

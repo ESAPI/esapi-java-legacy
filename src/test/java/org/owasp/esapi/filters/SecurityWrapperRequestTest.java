@@ -14,32 +14,35 @@
 
 package org.owasp.esapi.filters;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.owasp.esapi.PropNames.DISABLE_INTRUSION_DETECTION;
 
+import java.lang.reflect.Method;
+
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestName;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Logger;
@@ -56,7 +59,8 @@ import org.owasp.esapi.errors.ValidationException;
  * This may affect some test environments, mostly IDE's. It is not expected that this impacts the Maven build, as
  * surefire plugin isolates JVM's for tests during that phase.
  */
-@RunWith(MockitoJUnitRunner.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+@ExtendWith(MockitoExtension.class)
 public class SecurityWrapperRequestTest {
     protected static final String ESAPI_VALIDATOR_GETTER_METHOD_NAME = "validator";
     protected static final String ESAPI_GET_LOGGER_METHOD_NAME = "getLogger";
@@ -75,9 +79,6 @@ public class SecurityWrapperRequestTest {
     private static final String COOKIE_DOMAIN_TYPE_KEY = "HTTPHeaderValue";
     private static final String COOKIE_PATH_TYPE_KEY = "HTTPHeaderValue";
 
-    @Rule
-    public TestName testName = new TestName();
-
     @Mock
     private HttpServletRequest mockRequest;
     @Mock
@@ -93,11 +94,12 @@ public class SecurityWrapperRequestTest {
     private String testValueCanonical;
     private String testValidatorType;
     private int testMaximumLength;
-
+    private String currentTestName;
     private MockedStatic<ESAPI> mockedESAPI;
 
-    @Before
-    public void setup() throws Exception {
+    @BeforeEach
+    public void setup(TestInfo testInfo) throws Exception {
+        currentTestName = testInfo.getTestMethod().map(Method::getName).orElse("unknown");
         mockedESAPI = Mockito.mockStatic(ESAPI.class);
 
         mockedESAPI.when(ESAPI::validator).thenReturn(mockValidator);
@@ -108,16 +110,17 @@ public class SecurityWrapperRequestTest {
         Mockito.when(mockSecConfig.getBooleanProp(DISABLE_INTRUSION_DETECTION))
                 .thenReturn(true);
 
-        testQueryValue = testName.getMethodName() + "_query_value";
+        testQueryValue = currentTestName + "_query_value";
 
-        testParameterName = testName.getMethodName() + "_parameter_name";
-        testParameterValue = testName.getMethodName() + "_parameter_value";
-        testValueCanonical = testName.getMethodName() + "_value_canonical";
-        testValidatorType = testName.getMethodName() + "_validator_type";
-        testMaximumLength = testName.getMethodName().length();
+        testParameterName = currentTestName + "_parameter_name";
+        testParameterValue = currentTestName + "_parameter_value";
+        testValueCanonical = currentTestName + "_value_canonical";
+        testValidatorType = currentTestName + "_validator_type";
+        testMaximumLength = currentTestName.length();
     }
+
     
-    @After
+    @AfterEach
     public void tearDown() {
         mockedESAPI.close();
     }
@@ -163,8 +166,7 @@ public class SecurityWrapperRequestTest {
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getQueryString();
 
-        assertTrue("SecurityWrapperRequest should return an empty String when an exception occurs in validation", rval
-            .isEmpty());
+        assertTrue(rval.isEmpty(), "SecurityWrapperRequest should return an empty String when an exception occurs in validation");
 
         validatorTester.verify(testQueryValue, QUERY_STRING_CANONCALIZE_TYPE_KEY, SECURITY_CONFIGURATION_TEST_LENGTH, true);
 
@@ -380,10 +382,10 @@ public class SecurityWrapperRequestTest {
         Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
         Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
@@ -417,7 +419,7 @@ public class SecurityWrapperRequestTest {
         Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
         //Domain and Path are left null
 
@@ -459,10 +461,10 @@ public class SecurityWrapperRequestTest {
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
         Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
@@ -490,10 +492,10 @@ public class SecurityWrapperRequestTest {
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
         Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
@@ -521,10 +523,10 @@ public class SecurityWrapperRequestTest {
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
         Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
@@ -554,10 +556,10 @@ public class SecurityWrapperRequestTest {
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
         Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
