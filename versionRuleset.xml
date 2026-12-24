@@ -23,14 +23,21 @@
        </ignoreVersions>
     </rule>
     <!--
-         Mockito is bound to v.3.x until powermock gets updated
-         Prevent auto-update of mockito based on that expectation
-
-         https://github.com/powermock/powermock/issues/1109
+         Mockito 4+ requires Java 11+ (and removed mockito-inline in 5.x).
+         Prevent auto-update of org.mockito artifacts beyond v.3.x while ESAPI targets Java 8.
     -->
-    <rule groupId="org.mockito" artifactId="mockito-core" comparisonMethod="maven">
+    <rule groupId="org.mockito" artifactId="*" comparisonMethod="maven">
        <ignoreVersions>
           <ignoreVersion type="regex">^0{0,1}[4-9].*</ignoreVersion>
+       </ignoreVersions>
+    </rule>
+    <!--
+         JUnit 6+ requires Java 17+.
+         Prevent auto-update of org.junit.jupiter artifacts beyond v.5.x while ESAPI targets Java 8.
+    -->
+    <rule groupId="org.junit.jupiter" artifactId="*" comparisonMethod="maven">
+       <ignoreVersions>
+          <ignoreVersion type="regex">^0{0,1}[6-9].*</ignoreVersion>
        </ignoreVersions>
     </rule>
     <rule groupId="javax.servlet" artifactId="javax.servlet-api" comparisonMethod="maven">
