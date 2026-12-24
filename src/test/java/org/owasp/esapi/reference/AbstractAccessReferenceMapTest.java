@@ -1,5 +1,6 @@
 package org.owasp.esapi.reference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -17,7 +18,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.Assert;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -108,7 +108,7 @@ public class AbstractAccessReferenceMapTest {
         //Needs to be called 2 times to get past the first duplicate key. This verifies that we're inserting unique pairs.
         Mockito.verify(map, Mockito.times(2)).getUniqueReference();
 
-        Assert.assertEquals(indirectObj1, map.getIndirectReference(direct1));
-        Assert.assertEquals(indirectObj2, map.getIndirectReference(direct2));
+        assertEquals(indirectObj1, map.getIndirectReference(direct1));
+        assertEquals(indirectObj2, map.getIndirectReference(direct2));
     }
 }

@@ -15,10 +15,10 @@
  */
 package org.owasp.esapi.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.Date;
 import java.util.HashSet;
@@ -677,7 +677,7 @@ public class UserTest {
     public void testSetExpirationTime() throws Exception {
         Date longAgo = new Date(0);
         Date now = new Date();
-        assertTrue("new Date(0) returned " + longAgo + " which is considered before new Date() " + now + ". Please report this output to the email list or as a issue", longAgo.before(now));
+        assertTrue(longAgo.before(now), "new Date(0) returned " + longAgo + " which is considered before new Date() " + now + ". Please report this output to the email list or as a issue");
         String password=ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         DefaultUser user = createTestUser(password);
         user.setExpirationTime(longAgo);

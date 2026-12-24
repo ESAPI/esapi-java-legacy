@@ -1,6 +1,6 @@
 package org.owasp.esapi.tags;
 
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import javax.servlet.jsp.JspTagException;
 

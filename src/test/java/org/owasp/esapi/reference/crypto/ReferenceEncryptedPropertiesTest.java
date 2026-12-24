@@ -15,11 +15,11 @@
  */
 package org.owasp.esapi.reference.crypto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -136,7 +136,7 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
@@ -150,8 +150,8 @@ public class ReferenceEncryptedPropertiesTest {
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
@@ -180,14 +180,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", toLoad.getProperty("one"));
+                    assertEquals("two", toLoad.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -195,7 +195,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", toLoad.getProperty("two"));
+                    assertEquals("three", toLoad.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -203,15 +203,13 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     toStore.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", toStore.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
@@ -246,14 +244,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", toLoad.getProperty("one"));
+                    assertEquals("two", toLoad.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -261,7 +259,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", toLoad.getProperty("two"));
+                    assertEquals("three", toLoad.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -269,15 +267,13 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     toStore.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", toStore.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
 */
     }
 
@@ -369,14 +365,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", eProps.getProperty("one"));
+                    assertEquals("two", eProps.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -384,7 +380,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", eProps.getProperty("two"));
+                    assertEquals("three", eProps.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -392,15 +388,13 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     eProps.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", eProps.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
@@ -424,14 +418,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", eProps.getProperty("one"));
+                    assertEquals("two", eProps.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -439,7 +433,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", eProps.getProperty("two"));
+                    assertEquals("three", eProps.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -447,15 +441,13 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     eProps.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", eProps.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
 

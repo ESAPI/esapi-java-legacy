@@ -14,7 +14,7 @@
 
 package org.owasp.esapi.codecs.percent;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.owasp.esapi.codecs.percent.PercentCodecStringTest.PERCENT_CODEC_IMMUNE;
 
 import org.junit.jupiter.api.Test;

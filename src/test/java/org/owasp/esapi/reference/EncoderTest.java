@@ -15,12 +15,12 @@
  */
 package org.owasp.esapi.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -30,6 +30,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Encoder;
@@ -488,16 +489,16 @@ public class EncoderTest {
         Encoder instance = ESAPI.encoder();
 
         Codec mySQL1 = new MySQLCodec( MySQLCodec.ANSI_MODE );
-        assertEquals("ANSI_MODE", null, instance.encodeForSQL(mySQL1, null));
-        assertEquals("ANSI_MODE", "Jeff'' or ''1''=''1", instance.encodeForSQL(mySQL1, "Jeff' or '1'='1"));
+        assertEquals(null, instance.encodeForSQL(mySQL1, null), "ANSI_MODE");
+        assertEquals("Jeff'' or ''1''=''1", instance.encodeForSQL(mySQL1, "Jeff' or '1'='1"), "ANSI_MODE");
 
         Codec mySQL2 = new MySQLCodec( MySQLCodec.MYSQL_MODE );
-        assertEquals("MYSQL_MODE", null, instance.encodeForSQL(mySQL2, null));
-        assertEquals("MYSQL_MODE", "Jeff\\' or \\'1\\'\\=\\'1", instance.encodeForSQL(mySQL2, "Jeff' or '1'='1"));
+        assertEquals(null, instance.encodeForSQL(mySQL2, null), "MYSQL_MODE");
+        assertEquals("Jeff\\' or \\'1\\'\\=\\'1", instance.encodeForSQL(mySQL2, "Jeff' or '1'='1"), "MYSQL_MODE");
 
         Codec oracle = new OracleCodec();
-        assertEquals("Oracle", null, instance.encodeForSQL(oracle, null));
-        assertEquals("Oracle", "Jeff'' or ''1''=''1", instance.encodeForSQL(oracle, "Jeff' or '1'='1"));
+        assertEquals(null, instance.encodeForSQL(oracle, null), "Oracle");
+        assertEquals("Jeff'' or ''1''=''1", instance.encodeForSQL(oracle, "Jeff' or '1'='1"), "Oracle");
     }
 
     @Test
@@ -506,7 +507,7 @@ public class EncoderTest {
         Encoder instance = ESAPI.encoder();
         Codec c = new MySQLCodec(MySQLCodec.Mode.ANSI);
         //No special handling is required for double quotes in ANSI_Quotes mode
-        assertEquals("MySQL Ansi Quote Injection Bug", "\" or 1=1 -- -", instance.encodeForSQL(c, "\" or 1=1 -- -"));
+        assertEquals("\" or 1=1 -- -", instance.encodeForSQL(c, "\" or 1=1 -- -"), "MySQL Ansi Quote Injection Bug");
     }
 
 
@@ -520,28 +521,28 @@ public class EncoderTest {
         System.out.println("encodeForLDAP");
         Encoder instance = ESAPI.encoder();
         assertEquals(null, instance.encodeForLDAP(null));
-        assertEquals("No special characters to escape", "Hi This is a test", instance.encodeForLDAP("Hi This is a test"));
-        assertEquals("No special characters to escape", "Hi This is a test \u0007f", instance.encodeForLDAP("Hi This is a test \u0007f"));
-        assertEquals("Special characters to escape", "Hi This is a test \\c2\\80", instance.encodeForLDAP("Hi This is a test \u0080"));
-        assertEquals("Special characters to escape", "Hi This is a test \\c3\\bf", instance.encodeForLDAP("Hi This is a test \u00FF"));
-        assertEquals("Special characters to escape", "Hi This is a test \\df\\bf", instance.encodeForLDAP("Hi This is a test \u07FF"));
-        assertEquals("Special characters to escape", "Hi This is a test \\e0\\a0\\80", instance.encodeForLDAP("Hi This is a test \u0800"));
-        assertEquals("Special characters to escape", "Hi This is a test \\e0\\a3\\bf", instance.encodeForLDAP("Hi This is a test \u08FF"));
-        assertEquals("Special characters to escape", "Hi This is a test \\e7\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u7FFF"));
-        assertEquals("Special characters to escape", "Hi This is a test \\e8\\80\\80", instance.encodeForLDAP("Hi This is a test \u8000"));
-        assertEquals("Special characters to escape", "Hi This is a test \\e8\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u8FFF"));
-        assertEquals("Special characters to escape", "Hi This is a test \\ef\\bf\\bf", instance.encodeForLDAP("Hi This is a test \uFFFF"));
-        assertEquals("Special characters to escape", "Hi This is a test #\\ef\\bf\\bd\\ef\\bf\\bd", instance.encodeForLDAP("Hi This is a test #��"));
-        assertEquals("NUL", "Hi \\00", instance.encodeForLDAP("Hi \u0000"));
-        assertEquals("LPAREN", "Hi \\28", instance.encodeForLDAP("Hi ("));
-        assertEquals("RPAREN", "Hi \\29", instance.encodeForLDAP("Hi )"));
-        assertEquals("ASTERISK", "Hi \\2a", instance.encodeForLDAP("Hi *"));
-        assertEquals("SLASH", "Hi \\2f", instance.encodeForLDAP("Hi /"));
-        assertEquals("ESC", "Hi \\5c", instance.encodeForLDAP("Hi \\"));
-        assertEquals("LDAP Christams Tree", "Hi \\28This\\29 = is \\2a a \\5c test # \\ef\\bf\\bd \\ef\\bf\\bd \\ef\\bf\\bd", instance.encodeForLDAP("Hi (This) = is * a \\ test # � � �"));
+        assertEquals("Hi This is a test", instance.encodeForLDAP("Hi This is a test"), "No special characters to escape");
+        assertEquals("Hi This is a test \u0007f", instance.encodeForLDAP("Hi This is a test \u0007f"), "No special characters to escape");
+        assertEquals("Hi This is a test \\c2\\80", instance.encodeForLDAP("Hi This is a test \u0080"), "Special characters to escape");
+        assertEquals("Hi This is a test \\c3\\bf", instance.encodeForLDAP("Hi This is a test \u00FF"), "Special characters to escape");
+        assertEquals("Hi This is a test \\df\\bf", instance.encodeForLDAP("Hi This is a test \u07FF"), "Special characters to escape");
+        assertEquals("Hi This is a test \\e0\\a0\\80", instance.encodeForLDAP("Hi This is a test \u0800"), "Special characters to escape");
+        assertEquals("Hi This is a test \\e0\\a3\\bf", instance.encodeForLDAP("Hi This is a test \u08FF"), "Special characters to escape");
+        assertEquals("Hi This is a test \\e7\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u7FFF"), "Special characters to escape");
+        assertEquals("Hi This is a test \\e8\\80\\80", instance.encodeForLDAP("Hi This is a test \u8000"), "Special characters to escape");
+        assertEquals("Hi This is a test \\e8\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u8FFF"), "Special characters to escape");
+        assertEquals("Hi This is a test \\ef\\bf\\bf", instance.encodeForLDAP("Hi This is a test \uFFFF"), "Special characters to escape");
+        assertEquals("Hi This is a test #\\ef\\bf\\bd\\ef\\bf\\bd", instance.encodeForLDAP("Hi This is a test #��"), "Special characters to escape");
+        assertEquals("Hi \\00", instance.encodeForLDAP("Hi \u0000"), "NUL");
+        assertEquals("Hi \\28", instance.encodeForLDAP("Hi ("), "LPAREN");
+        assertEquals("Hi \\29", instance.encodeForLDAP("Hi )"), "RPAREN");
+        assertEquals("Hi \\2a", instance.encodeForLDAP("Hi *"), "ASTERISK");
+        assertEquals("Hi \\2f", instance.encodeForLDAP("Hi /"), "SLASH");
+        assertEquals("Hi \\5c", instance.encodeForLDAP("Hi \\"), "ESC");
+        assertEquals("Hi \\28This\\29 = is \\2a a \\5c test # \\ef\\bf\\bd \\ef\\bf\\bd \\ef\\bf\\bd", instance.encodeForLDAP("Hi (This) = is * a \\ test # � � �"), "LDAP Christams Tree");
         assertEquals("Hi \\28This\\29 =", instance.encodeForLDAP("Hi (This) ="));
         assertEquals("Forward slash for \\2fMicrosoft\\2f \\2fAD\\2f", instance.encodeForLDAP("Forward slash for /Microsoft/ /AD/"));
-        assertEquals("RFC 4515, Section 4", "(cn=Babs Jensen)", "(cn=" + instance.encodeForLDAP("Babs Jensen") + ")");
+        assertEquals("(cn=Babs Jensen)", "(cn=" + instance.encodeForLDAP("Babs Jensen") + ")", "RFC 4515, Section 4");
     }
 
     /**
@@ -554,30 +555,28 @@ public class EncoderTest {
         System.out.println("encodeForLDAPWithoutEncodingWildcards");
         Encoder instance = ESAPI.encoder();
         assertEquals(null, instance.encodeForLDAP(null, false));
-        assertEquals("No special characters to escape", "Hi This is a test", instance.encodeForLDAP("Hi This is a test"));
-        assertEquals("No special characters to escape", "Hi This is a test \u0007f", instance.encodeForLDAP("Hi This is a test \u0007f", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\c2\\80", instance.encodeForLDAP("Hi This is a test \u0080", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\c3\\bf", instance.encodeForLDAP("Hi This is a test \u00FF", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\df\\bf", instance.encodeForLDAP("Hi This is a test \u07FF", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\e0\\a0\\80", instance.encodeForLDAP("Hi This is a test \u0800", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\e0\\a3\\bf", instance.encodeForLDAP("Hi This is a test \u08FF", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\e7\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u7FFF", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\e8\\80\\80", instance.encodeForLDAP("Hi This is a test \u8000", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\e8\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u8FFF", false));
-        assertEquals("Special characters to escape", "Hi This is a test \\ef\\bf\\bf", instance.encodeForLDAP("Hi This is a test \uFFFF", false));
-        assertEquals("Special characters to escape", "Hi This is a test #\\ef\\bf\\bd\\ef\\bf\\bd", instance.encodeForLDAP("Hi This is a test #��", false));
-        assertEquals("NUL", "Hi \\00", instance.encodeForLDAP("Hi \u0000", false));
-        assertEquals("LPAREN", "Hi \\28", instance.encodeForLDAP("Hi (", false));
-        assertEquals("RPAREN", "Hi \\29", instance.encodeForLDAP("Hi )", false));
-        assertEquals("ASTERISK", "Hi *", instance.encodeForLDAP("Hi *", false));
-        assertEquals("SLASH", "Hi \\2f", instance.encodeForLDAP("Hi /", false));
-        assertEquals("ESC", "Hi \\5c", instance.encodeForLDAP("Hi \\", false));
-        assertEquals("LDAP Christams Tree", "Hi \\28This\\29 = is * a \\5c test # \\ef\\bf\\bd \\ef\\bf\\bd \\ef\\bf\\bd", instance.encodeForLDAP("Hi (This) = is * a \\ test # � � �", false));
+        assertEquals("Hi This is a test", instance.encodeForLDAP("Hi This is a test"), "No special characters to escape");
+        assertEquals("Hi This is a test \u0007f", instance.encodeForLDAP("Hi This is a test \u0007f", false), "No special characters to escape");
+        assertEquals("Hi This is a test \\c2\\80", instance.encodeForLDAP("Hi This is a test \u0080", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\c3\\bf", instance.encodeForLDAP("Hi This is a test \u00FF", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\df\\bf", instance.encodeForLDAP("Hi This is a test \u07FF", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\e0\\a0\\80", instance.encodeForLDAP("Hi This is a test \u0800", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\e0\\a3\\bf", instance.encodeForLDAP("Hi This is a test \u08FF", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\e7\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u7FFF", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\e8\\80\\80", instance.encodeForLDAP("Hi This is a test \u8000", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\e8\\bf\\bf", instance.encodeForLDAP("Hi This is a test \u8FFF", false), "Special characters to escape");
+        assertEquals("Hi This is a test \\ef\\bf\\bf", instance.encodeForLDAP("Hi This is a test \uFFFF", false), "Special characters to escape");
+        assertEquals("Hi This is a test #\\ef\\bf\\bd\\ef\\bf\\bd", instance.encodeForLDAP("Hi This is a test #��", false), "Special characters to escape");
+        assertEquals("Hi \\00", instance.encodeForLDAP("Hi \u0000", false), "NUL");
+        assertEquals("Hi \\28", instance.encodeForLDAP("Hi (", false), "LPAREN");
+        assertEquals("Hi \\29", instance.encodeForLDAP("Hi )", false), "RPAREN");
+        assertEquals("Hi *", instance.encodeForLDAP("Hi *", false), "ASTERISK");
+        assertEquals("Hi \\2f", instance.encodeForLDAP("Hi /", false), "SLASH");
+        assertEquals("Hi \\5c", instance.encodeForLDAP("Hi \\", false), "ESC");
+        assertEquals("Hi \\28This\\29 = is * a \\5c test # \\ef\\bf\\bd \\ef\\bf\\bd \\ef\\bf\\bd", instance.encodeForLDAP("Hi (This) = is * a \\ test # � � �", false), "LDAP Christams Tree");
         assertEquals("Forward slash for \\2fMicrosoft\\2f \\2fAD\\2f", instance.encodeForLDAP("Forward slash for /Microsoft/ /AD/"));
-        assertEquals("RFC 4515, Section 4", "(&(objectClass=Person)(|(sn=Jensen)(cn=Babs J*)))",
-            "(&(objectClass=" + instance.encodeForLDAP("Person") + ")(|(sn=" + instance.encodeForLDAP("Jensen") + ")(cn=" + instance.encodeForLDAP("Babs J*", false) + ")))");
-        assertEquals("RFC 4515, Section 4", "(o=univ*of*mich*)",
-            "(o=" + instance.encodeForLDAP("univ*of*mich*", false) + ")");
+        assertEquals("(&(objectClass=Person)(|(sn=Jensen)(cn=Babs J*)))", "(&(objectClass=" + instance.encodeForLDAP("Person") + ")(|(sn=" + instance.encodeForLDAP("Jensen") + ")(cn=" + instance.encodeForLDAP("Babs J*", false) + ")))", "RFC 4515, Section 4");
+        assertEquals("(o=univ*of*mich*)", "(o=" + instance.encodeForLDAP("univ*of*mich*", false) + ")", "RFC 4515, Section 4");
     }
 
     /**
@@ -590,38 +589,36 @@ public class EncoderTest {
         System.out.println("encodeForDN");
         Encoder instance = ESAPI.encoder();
         assertEquals(null, instance.encodeForDN(null));
-        assertEquals("No special characters to escape", "Hello", instance.encodeForDN("Hello"));
-        assertEquals("No special characters to escape", "Hello \u0007f", instance.encodeForDN("Hello \u0007f"));
-        assertEquals("Special characters to escape", "Hello \\c2\\80", instance.encodeForDN("Hello \u0080"));
-        assertEquals("Special characters to escape", "Hello \\c3\\bf", instance.encodeForDN("Hello \u00FF"));
-        assertEquals("Special characters to escape", "Hello \\df\\bf", instance.encodeForDN("Hello \u07FF"));
-        assertEquals("Special characters to escape", "Hello \\e0\\a0\\80", instance.encodeForDN("Hello \u0800"));
-        assertEquals("Special characters to escape", "Hello \\e0\\a3\\bf", instance.encodeForLDAP("Hello \u08FF"));
-        assertEquals("Special characters to escape", "Hello \\e7\\bf\\bf", instance.encodeForDN("Hello \u7FFF"));
-        assertEquals("Special characters to escape", "Hello \\e8\\80\\80", instance.encodeForDN("Hello \u8000"));
-        assertEquals("Special characters to escape", "Hello \\e8\\bf\\bf", instance.encodeForDN("Hello \u8FFF"));
-        assertEquals("Special characters to escape", "Hello \\ef\\bf\\bf", instance.encodeForDN("Hello \uFFFF"));
-        assertEquals("Special characters to escape", "Hello\\ef\\bf\\bd", instance.encodeForDN("Hello�"));
-        assertEquals("NUL", "Hi \\00", instance.encodeForDN("Hi \u0000"));
-        assertEquals("DQUOTE", "Hi \\\"", instance.encodeForDN("Hi \""));
-        assertEquals("PLUS", "Hi \\+", instance.encodeForDN("Hi +"));
-        assertEquals("COMMA", "Hi \\,", instance.encodeForDN("Hi ,"));
-        assertEquals("SLASH", "Hi \\/", instance.encodeForDN("Hi /"));
-        assertEquals("SEMI", "Hi \\;", instance.encodeForDN("Hi ;"));
-        assertEquals("LANGLE", "Hi \\<", instance.encodeForDN("Hi <"));
-        assertEquals("RANGLE", "Hi \\>", instance.encodeForDN("Hi >"));
-        assertEquals("ESC", "Hi \\\\", instance.encodeForDN("Hi \\"));
-        assertEquals("leading #", "\\# Hello\\ef\\bf\\bd", instance.encodeForDN("# Hello�"));
-        assertEquals("leading space", "\\ Hello\\ef\\bf\\bd", instance.encodeForDN(" Hello�"));
-        assertEquals("trailing space", "Hello\\ef\\bf\\bd\\ ", instance.encodeForDN("Hello� "));
-        assertEquals("less than greater than", "Hello\\<\\>", instance.encodeForDN("Hello<>"));
-        assertEquals("only 3 spaces", "\\  \\ ", instance.encodeForDN("   "));
-        assertEquals("Christmas Tree DN", "\\ Hello\\\\ \\+ \\, \\\"World\\\" \\;\\ ", instance.encodeForDN(" Hello\\ + , \"World\" ; "));
+        assertEquals("Hello", instance.encodeForDN("Hello"), "No special characters to escape");
+        assertEquals("Hello \u0007f", instance.encodeForDN("Hello \u0007f"), "No special characters to escape");
+        assertEquals("Hello \\c2\\80", instance.encodeForDN("Hello \u0080"), "Special characters to escape");
+        assertEquals("Hello \\c3\\bf", instance.encodeForDN("Hello \u00FF"), "Special characters to escape");
+        assertEquals("Hello \\df\\bf", instance.encodeForDN("Hello \u07FF"), "Special characters to escape");
+        assertEquals("Hello \\e0\\a0\\80", instance.encodeForDN("Hello \u0800"), "Special characters to escape");
+        assertEquals("Hello \\e0\\a3\\bf", instance.encodeForLDAP("Hello \u08FF"), "Special characters to escape");
+        assertEquals("Hello \\e7\\bf\\bf", instance.encodeForDN("Hello \u7FFF"), "Special characters to escape");
+        assertEquals("Hello \\e8\\80\\80", instance.encodeForDN("Hello \u8000"), "Special characters to escape");
+        assertEquals("Hello \\e8\\bf\\bf", instance.encodeForDN("Hello \u8FFF"), "Special characters to escape");
+        assertEquals("Hello \\ef\\bf\\bf", instance.encodeForDN("Hello \uFFFF"), "Special characters to escape");
+        assertEquals("Hello\\ef\\bf\\bd", instance.encodeForDN("Hello�"), "Special characters to escape");
+        assertEquals("Hi \\00", instance.encodeForDN("Hi \u0000"), "NUL");
+        assertEquals("Hi \\\"", instance.encodeForDN("Hi \""), "DQUOTE");
+        assertEquals("Hi \\+", instance.encodeForDN("Hi +"), "PLUS");
+        assertEquals("Hi \\,", instance.encodeForDN("Hi ,"), "COMMA");
+        assertEquals("Hi \\/", instance.encodeForDN("Hi /"), "SLASH");
+        assertEquals("Hi \\;", instance.encodeForDN("Hi ;"), "SEMI");
+        assertEquals("Hi \\<", instance.encodeForDN("Hi <"), "LANGLE");
+        assertEquals("Hi \\>", instance.encodeForDN("Hi >"), "RANGLE");
+        assertEquals("Hi \\\\", instance.encodeForDN("Hi \\"), "ESC");
+        assertEquals("\\# Hello\\ef\\bf\\bd", instance.encodeForDN("# Hello�"), "leading #");
+        assertEquals("\\ Hello\\ef\\bf\\bd", instance.encodeForDN(" Hello�"), "leading space");
+        assertEquals("Hello\\ef\\bf\\bd\\ ", instance.encodeForDN("Hello� "), "trailing space");
+        assertEquals("Hello\\<\\>", instance.encodeForDN("Hello<>"), "less than greater than");
+        assertEquals("\\  \\ ", instance.encodeForDN("   "), "only 3 spaces");
+        assertEquals("\\ Hello\\\\ \\+ \\, \\\"World\\\" \\;\\ ", instance.encodeForDN(" Hello\\ + , \"World\" ; "), "Christmas Tree DN");
         assertEquals("Forward slash for \\/Microsoft\\/ \\/AD\\/", instance.encodeForDN("Forward slash for /Microsoft/ /AD/"));
-        assertEquals("RFC 4514, Section 4", "CN=James \\\"Jim\\\" Smith\\, III,DC=example,DC=net",
-            "CN=" + instance.encodeForDN("James \"Jim\" Smith, III") + ",DC=" + instance.encodeForDN("example") + ",DC=" + instance.encodeForDN("net"));
-        assertEquals("RFC 4514, Section 4", "CN=Lu\\c4\\8di\\c4\\87",
-            "CN=" + instance.encodeForDN("\u004C\u0075\u010D\u0069\u0107"));
+        assertEquals("CN=James \\\"Jim\\\" Smith\\, III,DC=example,DC=net", "CN=" + instance.encodeForDN("James \"Jim\" Smith, III") + ",DC=" + instance.encodeForDN("example") + ",DC=" + instance.encodeForDN("net"), "RFC 4514, Section 4");
+        assertEquals("CN=Lu\\c4\\8di\\c4\\87", "CN=" + instance.encodeForDN("\u004C\u0075\u010D\u0069\u0107"), "RFC 4514, Section 4");
     }
 
     /**
@@ -1012,7 +1009,7 @@ public class EncoderTest {
 
     }	
     
-    @org.junit.Ignore("Pre-check in unit test for issue #826")
+    @Disabled("Pre-check in unit test for issue #826")
     public void Issue826GetCanonicalizedUriWithMultipleEncoding() throws Exception {
         System.out.println("GetCanonicalizedUriWithAnHTMLEntityCollision");
         Encoder e = ESAPI.encoder();
@@ -1074,7 +1071,7 @@ public class EncoderTest {
 
     }
 	
-    @org.junit.Ignore("Pre-check in unit test for issue #826")
+    @Disabled("Pre-check in unit test for issue #826")
 	public void Issue826GetCanonicalizedDoubleAmpersand() throws Exception {
         System.out.println("getCanonicalizedDoubleAmpersand");
         Encoder e = ESAPI.encoder();

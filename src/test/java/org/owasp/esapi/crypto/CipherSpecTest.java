@@ -1,10 +1,10 @@
 package org.owasp.esapi.crypto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -191,13 +191,13 @@ public class CipherSpecTest {
             cipherSpec.setIV(null);
             assertTrue(true);
         } catch ( IllegalArgumentException e) {
-            assertFalse("Test failed; unexpected exception", false);
+            assertFalse(false, "Test failed; unexpected exception");
         }
         try {
             // Test that CBC mode does allows a null IV
             cipherSpec = new CipherSpec(dfltAESCipher);
             cipherSpec.setIV(null);
-            assertFalse("Test failed; Expected exception not thrown", false);
+            assertFalse(false, "Test failed; Expected exception not thrown");
         } catch ( IllegalArgumentException e) {
             assertTrue(true);
         }
@@ -244,8 +244,7 @@ public class CipherSpecTest {
 
             // check that cipherSpec and restoredCipherSpec are equal. Just
             // compare them via their string representations.
-            assertEquals("Serialized restored CipherSpec differs from saved CipherSpec",
-                         cipherSpec.toString(), restoredCipherSpec.toString() );
+            assertEquals(cipherSpec.toString(), restoredCipherSpec.toString(), "Serialized restored CipherSpec differs from saved CipherSpec");
 
             success = true;
         } catch(IOException ex) {

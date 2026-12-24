@@ -3,7 +3,7 @@
  *
  * This file is part of the Open Web Application Security Project (OWASP)
  * Enterprise Security API (ESAPI) project. For details, please see
- * <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
+ *  <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
  *
  * Copyright (c) 2008-2018 - The OWASP Foundation
  *
@@ -15,10 +15,9 @@
 package org.owasp.esapi.codecs.percent;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 
-import org.junit.runners.Parameterized.Parameters;
 import org.owasp.esapi.codecs.PercentCodec;
 import org.owasp.esapi.codecs.abstraction.AbstractCodecStringTest;
 
@@ -38,12 +37,12 @@ public class PercentCodecStringTest extends AbstractCodecStringTest {
         List<Character> immune = new ArrayList<>();
         // 65 - 90 (capital letters in ASCII) 97 - 122 lower case 48 - 57 digits
         //numbers
-        for (int index = 48 ; index < 58; index ++) {
-            immune.add((char)index);
+        for (int index = 48; index < 58; index++) {
+            immune.add((char) index);
         }
         //letters
-        for (int index = 65 ; index < 91; index ++) {
-            Character capsChar = (char)index;
+        for (int index = 65; index < 91; index++) {
+            Character capsChar = (char) index;
             immune.add(capsChar);
             immune.add(Character.toLowerCase(capsChar));
         }
@@ -54,9 +53,7 @@ public class PercentCodecStringTest extends AbstractCodecStringTest {
         }
     }
 
-    @Parameters(name = "{0}")
-    public static Collection<Object[]> buildTests() {
-        Collection<Object[]> tests = new ArrayList<>();
+    public static Stream<CodecStringTestTuple> buildTests() {
         List<CodecStringTestTuple> tuples = new ArrayList<>();
 
         tuples.add(newTuple("%3C", "<"));
@@ -68,11 +65,7 @@ public class PercentCodecStringTest extends AbstractCodecStringTest {
             tuples.add(newTuple(Character.toString(c), c));
         }
 
-        for (CodecStringTestTuple tuple : tuples) {
-            tests.add(new Object[] { tuple });
-        }
-
-        return tests;
+        return tuples.stream();
     }
 
     private static CodecStringTestTuple newTuple(String input, Object decoded) {
@@ -83,13 +76,6 @@ public class PercentCodecStringTest extends AbstractCodecStringTest {
         tuple.input = input;
 
         return tuple;
-    }
-
-    /**
-     * @param tuple
-     */
-    public PercentCodecStringTest(CodecStringTestTuple tuple) {
-        super(tuple);
     }
 
 }

@@ -3,7 +3,7 @@
  *
  * This file is part of the Open Web Application Security Project (OWASP)
  * Enterprise Security API (ESAPI) project. For details, please see
- * <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
+ *  <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
  *
  * Copyright (c) 2008-2018 - The OWASP Foundation
  *
@@ -14,23 +14,19 @@
 
 package org.owasp.esapi.codecs.abstraction;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.owasp.esapi.codecs.Codec;
-
 
 /**
  * Abstract parameterized test case meant to assist with verifying String api of a Codec implementation.
  * <br/>
- * Sub-classes are expected to provide instances of {@link CodecStringTestTuple} to this instance.
+ * Sub-classes are expected to provide instances of {@link CodecStringTestTuple} via a static <code>buildTests()</code> method.
  * <br/>
- * For better test naming output specify {@link CodecStringTestTuple#description} and use <code> @Parameters (name="{0}")</code>,
- * where '0' is the index that the CodecStringTestTuple reference appears in the constructor.
+ * For better test naming output specify {@link CodecStringTestTuple#description}.
  */
-@RunWith(Parameterized.class)
 public abstract class AbstractCodecStringTest {
 
     protected static class CodecStringTestTuple {
@@ -51,32 +47,23 @@ public abstract class AbstractCodecStringTest {
         /** {@inheritDoc}*/
         @Override
         public String toString() {
-            return description != null ? description : codec.getClass().getSimpleName() + "  "+input;
+            return description != null ? description : codec.getClass().getSimpleName() + "  " + input;
         }
     }
-    private final Codec codec;
-    private final String input;
-    private final char[] encodeImmune;
-    private final String decodedValue;
-
-    public AbstractCodecStringTest(CodecStringTestTuple tuple) {
-        this.codec = tuple.codec;
-        this.input = tuple.input;
-        this.decodedValue = tuple.decodedValue;
-        this.encodeImmune = tuple.encodeImmune;
-    }
-
 
     /** Checks that when the input is decoded using the specified codec, that the return matches the expected decoded value.*/
-    @Test
-    public void testDecode() {
-        assertEquals(decodedValue, codec.decode(input));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("buildTests")
+    public void testDecode(CodecStringTestTuple tuple) {
+        assertEquals(tuple.decodedValue, tuple.codec.decode(tuple.input));
     }
 
     /** Checks that when the decoded value is encoded (using immunity), that the return matches the provided input.*/
-    @Test
-    public void testEncode() {
-        assertEquals(input, codec.encode(encodeImmune, decodedValue));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("buildTests")
+    public void testEncode(CodecStringTestTuple tuple) {
+        assertEquals(tuple.input, tuple.codec.encode(tuple.encodeImmune, tuple.decodedValue));
     }
 
 }
+

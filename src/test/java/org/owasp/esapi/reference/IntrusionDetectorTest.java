@@ -16,7 +16,7 @@
 package org.owasp.esapi.reference;
 
 
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 import org.owasp.esapi.Authenticator;

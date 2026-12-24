@@ -16,11 +16,12 @@
 package org.owasp.esapi.reference;
 
 import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThat;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 
 import java.io.File;
 import java.io.IOException;
@@ -338,7 +339,7 @@ public class HTTPUtilitiesTest
             }
                 // If this assertion fails, check the property HttpUtilities.MaxUploadFileCount in
                 // 'src/test/resources/esapi/ESAPI.properties' to make sure it is still to 2.
-            assertTrue("Did not catch expected ValidationUploadException because too many files uploaded.", caughtExpectedException );
+            assertTrue(caughtExpectedException, "Did not catch expected ValidationUploadException because too many files uploaded.");
         }
         finally
         {

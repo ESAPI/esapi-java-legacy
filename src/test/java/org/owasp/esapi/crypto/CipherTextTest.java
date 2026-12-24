@@ -1,9 +1,9 @@
 package org.owasp.esapi.crypto;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -22,7 +22,6 @@ import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.IvParameterSpec;
 
-import org.junit.Assert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -238,13 +237,13 @@ public class CipherTextTest {
 //          System.err.println("Restored ciphertext: " + restoredCipherText);
             assertTrue( ciphertext.equals(restoredCipherText));
         } catch (EncryptionException e) {
-            Assert.fail("Caught EncryptionException: " + e);
+            fail("Caught EncryptionException: " + e);
         } catch (FileNotFoundException e) {
-            Assert.fail("Caught FileNotFoundException: " + e);
+            fail("Caught FileNotFoundException: " + e);
         } catch (IOException e) {
-            Assert.fail("Caught IOException: " + e);
+            fail("Caught IOException: " + e);
         } catch (Exception e) {
-            Assert.fail("Caught Exception: " + e);
+            fail("Caught Exception: " + e);
         } finally {
             // FindBugs complains that we are ignoring this return value. We really don't care.
             serializedFile.delete();
@@ -272,13 +271,13 @@ public class CipherTextTest {
             assertTrue( restoredCipherText != null );
             int retrievedKdfVersion = restoredCipherText.getKDFVersion();
         } catch (EncryptionException e) {
-            Assert.fail("Caught EncryptionException: " + e);
+            fail("Caught EncryptionException: " + e);
         } catch (FileNotFoundException e) {
-            Assert.fail("Caught FileNotFoundException: " + e);
+            fail("Caught FileNotFoundException: " + e);
         } catch (IOException e) {
-            Assert.fail("Caught IOException: " + e);
+            fail("Caught IOException: " + e);
         } catch (Exception e) {
-            Assert.fail("Caught Exception: " + e);
+            fail("Caught Exception: " + e);
         } finally {
             ; // Do NOT delete the file.
         }
@@ -312,13 +311,9 @@ public class CipherTextTest {
             // check that ciphertext and restoredCipherText are equal. Requires
             // multiple checks. (Hmmm... maybe overriding equals() and hashCode()
             // is in order???)
-            assertEquals("1: Serialized restored CipherText differs from saved CipherText",
-                         ciphertext.toString(), restoredCipherText.toString());
-            assertArrayEquals("2: Serialized restored CipherText differs from saved CipherText",
-                         ciphertext.getIV(), restoredCipherText.getIV());
-            assertEquals("3: Serialized restored CipherText differs from saved CipherText",
-                         ciphertext.getBase64EncodedRawCipherText(),
-                         restoredCipherText.getBase64EncodedRawCipherText());
+            assertEquals(ciphertext.toString(), restoredCipherText.toString(), "1: Serialized restored CipherText differs from saved CipherText");
+            assertArrayEquals(ciphertext.getIV(), restoredCipherText.getIV(), "2: Serialized restored CipherText differs from saved CipherText");
+            assertEquals(ciphertext.getBase64EncodedRawCipherText(), restoredCipherText.getBase64EncodedRawCipherText(), "3: Serialized restored CipherText differs from saved CipherText");
 
         } catch(IOException ex) {
             ex.printStackTrace(System.err);

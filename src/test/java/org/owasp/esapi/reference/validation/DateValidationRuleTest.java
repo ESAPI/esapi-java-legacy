@@ -1,5 +1,6 @@
 package org.owasp.esapi.reference.validation;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 
-import org.junit.Assert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
@@ -60,7 +60,7 @@ public class DateValidationRuleTest {
     @Test
     public void testCtrSetDateFormat() {
         DateFormat uitFormat = uit.getDateFormat();
-        Assert.assertEquals(testFormat, uitFormat);
+        assertEquals(testFormat, uitFormat);
     }
     @Test
     public void testsetDateFormatNullThrows() {
@@ -79,14 +79,14 @@ public class DateValidationRuleTest {
 
         uit.setDateFormat(newFormat);
         DateFormat uitFormat = uit.getDateFormat();
-        Assert.assertEquals(newFormat, uitFormat);
+        assertEquals(newFormat, uitFormat);
         Mockito.verify(newFormat).setLenient(acceptLenient);
     }
     @Test
     public void testGetValidNullInputAllowed() throws ValidationException {
         uit.setAllowNull(true);
         Date vDate = uit.getValid(contextStr, null);
-        Assert.assertNull(vDate);
+        assertNull(vDate);
     }
     @Test
     public void testGetValidNullInputNotAllowed() throws ValidationException {
@@ -121,7 +121,7 @@ public class DateValidationRuleTest {
         Mockito.doReturn(testDate).when(testFormat).parse(canonDateString);
 
         Date date = uit.getValid(contextStr, dateString);
-        Assert.assertEquals(testDate, date);
+        assertEquals(testDate, date);
     }
     @Test
     public void testGetValidDateWithCruft() throws ValidationException, ParseException {
@@ -130,25 +130,25 @@ public class DateValidationRuleTest {
         Mockito.doReturn(testDate).when(testFormat).parse(cruftyDate);
 
         Date date = uit.getValid(contextStr, cruftyDate);
-        Assert.assertEquals(testDate, date);
+        assertEquals(testDate, date);
     }
     @Test
     public void testSanitizeNullInputAllowed() throws ValidationException {
         uit.setAllowNull(true);
         Date vDate = uit.sanitize(contextStr, null);
-        Assert.assertNull(vDate);
+        assertNull(vDate);
     }
     @Test
     public void testSanitizeNullInputNotAllowed() throws ValidationException {
         uit.setAllowNull(false);
         Date date = uit.sanitize(contextStr, null);
-        Assert.assertEquals(0, date.getTime());
+        assertEquals(0, date.getTime());
     }
     @Test
     public void testSanitizeNullInputNotAllowedEmptyString() throws ValidationException {
         uit.setAllowNull(false);
         Date date = uit.sanitize(contextStr, "");
-        Assert.assertEquals(0, date.getTime());
+        assertEquals(0, date.getTime());
     }
     @Test
     public void testSanitizeBadDateReturnsDefault() throws ValidationException, ParseException {
@@ -156,7 +156,7 @@ public class DateValidationRuleTest {
         Mockito.doThrow(testParseEx).when(testFormat).parse(canonDateString);
 
         Date date =  uit.sanitize(contextStr, dateString);
-        Assert.assertEquals(0, date.getTime());
+        assertEquals(0, date.getTime());
     }
     @Test
     public void testSanitizeErrorListContainsError() throws ValidationException, ParseException {
@@ -165,10 +165,10 @@ public class DateValidationRuleTest {
         Mockito.doThrow(testParseEx).when(testFormat).parse(canonDateString);
 
         Date date =  uit.sanitize(contextStr, dateString, vel);
-        Assert.assertEquals(0, date.getTime());
-        Assert.assertEquals(1, vel.size());
+        assertEquals(0, date.getTime());
+        assertEquals(1, vel.size());
         ValidationException wrapper = vel.errors().get(0);
-        Assert.assertEquals(testParseEx, wrapper.getCause());
+        assertEquals(testParseEx, wrapper.getCause());
     }
     @Test
     public void testSanitizeHappyPath() throws ValidationException, ParseException {
@@ -176,7 +176,7 @@ public class DateValidationRuleTest {
         Mockito.doReturn(testDate).when(testFormat).parse(canonDateString);
 
         Date date = uit.sanitize(contextStr, dateString);
-        Assert.assertEquals(testDate, date);
+        assertEquals(testDate, date);
     }
     @Test
     public void testSanitizeDateWithCruft() throws ValidationException, ParseException {
@@ -185,7 +185,7 @@ public class DateValidationRuleTest {
         Mockito.doReturn(testDate).when(testFormat).parse(cruftyDate);
 
         Date date = uit.sanitize(contextStr, cruftyDate);
-        Assert.assertEquals(0, date.getTime());
+        assertEquals(0, date.getTime());
     }
     @Test
     public void testGithubIssue299() throws ParseException, ValidationException {
@@ -213,15 +213,15 @@ public class DateValidationRuleTest {
 
             uit.setDateFormat(lenientFormat);
             Date lenientValidDate = uit.getValid(contextStr, cruftyDate);
-            Assert.assertEquals("calls to getValid should not change the parsed date regardless of cruft",testDate, lenientValidDate);
+            assertEquals(testDate, lenientValidDate, "calls to getValid should not change the parsed date regardless of cruft");
             Date lenientSanitizedDate = uit.sanitize(contextStr, cruftyDate);
-            Assert.assertEquals("calls to sanitize should return default date if cruft exists in input string",0, lenientSanitizedDate.getTime());
+            assertEquals(0, lenientSanitizedDate.getTime(), "calls to sanitize should return default date if cruft exists in input string");
 
             uit.setDateFormat(strictFormat);
             Date strictValidDate = uit.getValid(contextStr, cruftyDate);
-            Assert.assertEquals("calls to getValid should not change the parsed date regardless of cruft",testDate, strictValidDate);
+            assertEquals(testDate, strictValidDate, "calls to getValid should not change the parsed date regardless of cruft");
             Date strictSanitizedDate = uit.sanitize(contextStr, cruftyDate);
-            Assert.assertEquals("calls to sanitize should return default date if cruft exists in input string",0, strictSanitizedDate.getTime());
+            assertEquals(0, strictSanitizedDate.getTime(), "calls to sanitize should return default date if cruft exists in input string");
         }
     }
 }

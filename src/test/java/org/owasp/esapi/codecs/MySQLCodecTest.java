@@ -1,5 +1,6 @@
 package org.owasp.esapi.codecs;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -8,7 +9,6 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.junit.Assert;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
@@ -214,7 +214,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn(null);
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(1)).next();
@@ -231,7 +231,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\'').thenReturn(null);
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
@@ -248,7 +248,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\'').thenReturn('A');
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
@@ -264,7 +264,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\'').thenReturn('\'');
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertEquals('\'', decChar.charValue());
+        assertEquals('\'', decChar.charValue());
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
@@ -281,7 +281,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('A');
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(1)).next();
@@ -298,7 +298,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn(null);
 
         Character decChar = uitMySqlStandard.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(1)).next();
@@ -314,7 +314,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\\').thenReturn(null);
 
         Character decChar = uitMySqlStandard.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();

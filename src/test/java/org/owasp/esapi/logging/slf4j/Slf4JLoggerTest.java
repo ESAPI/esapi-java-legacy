@@ -15,7 +15,10 @@
 
 package org.owasp.esapi.logging.slf4j;
 
-import org.junit.Assert;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.owasp.esapi.Logger;
@@ -33,36 +36,36 @@ public class Slf4JLoggerTest {
     public void testLevelEnablement() {
         testLogger.setLevel(Logger.INFO);
 
-        Assert.assertTrue(testLogger.isFatalEnabled());
-        Assert.assertTrue(testLogger.isErrorEnabled());
-        Assert.assertTrue(testLogger.isWarningEnabled());
-        Assert.assertTrue(testLogger.isInfoEnabled());
-        Assert.assertFalse(testLogger.isDebugEnabled());
-        Assert.assertFalse(testLogger.isTraceEnabled());
+        assertTrue(testLogger.isFatalEnabled());
+        assertTrue(testLogger.isErrorEnabled());
+        assertTrue(testLogger.isWarningEnabled());
+        assertTrue(testLogger.isInfoEnabled());
+        assertFalse(testLogger.isDebugEnabled());
+        assertFalse(testLogger.isTraceEnabled());
 
-        Assert.assertEquals(Logger.INFO, testLogger.getESAPILevel());
+        assertEquals(Logger.INFO, testLogger.getESAPILevel());
     }
     @Test
     public void testAllLevelEnablement() {
         testLogger.setLevel(Logger.ALL);
 
-        Assert.assertTrue(testLogger.isFatalEnabled());
-        Assert.assertTrue(testLogger.isErrorEnabled());
-        Assert.assertTrue(testLogger.isWarningEnabled());
-        Assert.assertTrue(testLogger.isInfoEnabled());
-        Assert.assertTrue(testLogger.isDebugEnabled());
-        Assert.assertTrue(testLogger.isTraceEnabled());
+        assertTrue(testLogger.isFatalEnabled());
+        assertTrue(testLogger.isErrorEnabled());
+        assertTrue(testLogger.isWarningEnabled());
+        assertTrue(testLogger.isInfoEnabled());
+        assertTrue(testLogger.isDebugEnabled());
+        assertTrue(testLogger.isTraceEnabled());
     }
     @Test
     public void testOffLevelEnablement() {
         testLogger.setLevel(Logger.OFF);
 
-        Assert.assertFalse(testLogger.isFatalEnabled());
-        Assert.assertFalse(testLogger.isErrorEnabled());
-        Assert.assertFalse(testLogger.isWarningEnabled());
-        Assert.assertFalse(testLogger.isInfoEnabled());
-        Assert.assertFalse(testLogger.isDebugEnabled());
-        Assert.assertFalse(testLogger.isTraceEnabled());
+        assertFalse(testLogger.isFatalEnabled());
+        assertFalse(testLogger.isErrorEnabled());
+        assertFalse(testLogger.isWarningEnabled());
+        assertFalse(testLogger.isInfoEnabled());
+        assertFalse(testLogger.isDebugEnabled());
+        assertFalse(testLogger.isTraceEnabled());
     }
     @Test
     public void testFatalWithMessage() {

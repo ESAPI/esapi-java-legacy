@@ -1,10 +1,10 @@
 package org.owasp.esapi.crypto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.Date;
 import java.util.Map;
@@ -69,9 +69,8 @@ public class CryptoTokenTest {
             fail("Caught unexpected exception on CryptoToken CTOR: " + e);
         }
         long expTime2 = ctok2.getExpiration();
-        assertTrue("Expected expiration for ctok2 (" + new Date(expTime2) +
-                   ") to be later than of ctok (" + new Date(expTime1) + ").",
-                   ( expTime2 >= expTime1 ) );
+        assertTrue(( expTime2 >= expTime1 ), "Expected expiration for ctok2 (" + new Date(expTime2) +
+                   ") to be later than of ctok (" + new Date(expTime1) + ").");
     }
 
     @Test
@@ -95,7 +94,7 @@ public class CryptoTokenTest {
             token1 = ctok1.getToken();
             passedFirst = true;
             token2 = ctok1.getToken(skey2);
-            assertFalse("Tokens unexpectedly equal!", token1.equals(token2) );
+            assertFalse(token1.equals(token2), "Tokens unexpectedly equal!");
         } catch (EncryptionException e) {
             fail("Failed to retrieve " + (passedFirst ? "1st" : "2nd" ) + " encrypted token");
         }
@@ -300,17 +299,16 @@ public class CryptoTokenTest {
             }
 
             String tokenVal = ctok.getToken();
-            assertNotNull("tokenVal should not be null", tokenVal);
+            assertNotNull(tokenVal, "tokenVal should not be null");
 
             CryptoToken ctok2 = new CryptoToken(tokenVal);
 
             String weirdAttr = ctok2.getAttribute("..--__");
-            assertTrue("Expecting empty string for value of weird attr, but got: " + weirdAttr,
-                       weirdAttr.equals(""));
+            assertTrue(weirdAttr.equals(""), "Expecting empty string for value of weird attr, but got: " + weirdAttr);
 
             String complexAttr = ctok2.getAttribute("complexAttr");
             assertNotNull(complexAttr);
-            assertTrue("complexAttr has unexpected value of " + complexAttr, complexAttr.equals(complexValue) );
+            assertTrue(complexAttr.equals(complexValue), "complexAttr has unexpected value of " + complexAttr);
 
             for ( int i = 0; i < attrValues.length; i++ ) {
                 String attrName  = "attr" + i;
@@ -318,7 +316,7 @@ public class CryptoTokenTest {
                 String retrieved = ctok2.getAttribute( attrName );
                 String assertMsg = "Exptected attribute '" + attrName + "' to have value of '" + attrVal + "', but had value of '" + retrieved;
 
-                assertTrue( assertMsg, attrVal.equals( attrVal ) );
+                assertTrue(attrVal.equals( attrVal ), assertMsg );
                 ctok.setAttribute( attrName, attrVal );
             }
 
@@ -344,8 +342,7 @@ public class CryptoTokenTest {
             origAttrs = ctok.getAttributes();
             origAttrs.put("attr2", "NewValue2");
             String val = ctok.getAttribute("attr2");
-            assertTrue("Attribute map not cloned; crypto token attr changed!",
-                       val.equals("value2") );  // Confirm original attr2 did not change
+            assertTrue(val.equals("value2"), "Attribute map not cloned; crypto token attr changed!");  // Confirm original attr2 did not change
 
             origAttrs.put("attr3", "value3");
             origAttrs.put("attr4", "value4");
@@ -361,8 +358,7 @@ public class CryptoTokenTest {
         }
 
         Map<String, String> extractedAttrs = ctok.getAttributes();
-        assertTrue("Expected extracted attrs to be equal to original attrs",
-                   origAttrs.equals(extractedAttrs));
+        assertTrue(origAttrs.equals(extractedAttrs), "Expected extracted attrs to be equal to original attrs");
 
         origAttrs.put("/illegalAttrName/", "someValue");
         try {
@@ -390,7 +386,7 @@ public class CryptoTokenTest {
             fail("Unexpected ValidationException");
         }
         extractedAttrs = ctok2.getAttributes();
-        assertTrue("Expected extracted attributes to be empty", extractedAttrs.isEmpty() );
+        assertTrue(extractedAttrs.isEmpty(), "Expected extracted attributes to be empty");
     }
 
     // Sleep n seconds.

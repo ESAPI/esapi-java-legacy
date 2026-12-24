@@ -15,11 +15,11 @@
  */
 package org.owasp.esapi.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.util.Iterator;
@@ -102,9 +102,9 @@ public class SafeFileTest
         {
             String ch = i.next().toString();    // avoids generic issues in 1.4&1.5
             File sf = new SafeFile(testDir, TEST_FILE_NAME + ch);
-            assertFalse("File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").", sf.exists());
+            assertFalse(sf.exists(), "File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").");
             sf = new SafeFile(testDir, TEST_FILE_NAME + ch + "test");
-            assertFalse("File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").", sf.exists());
+            assertFalse(sf.exists(), "File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").");
         }
     }
     @Test
@@ -139,9 +139,9 @@ public class SafeFileTest
             String ch = i.next().toString();    // avoids generic issues in 1.4&1.5
             ch = ch + ch + ch;
             File sf = new SafeFile(testDir, TEST_FILE_NAME + ch);
-            assertFalse("File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").", sf.exists());
+            assertFalse(sf.exists(), "File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").");
             sf = new SafeFile(testDir, TEST_FILE_NAME + ch + "test");
-            assertFalse("File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").", sf.exists());
+            assertFalse(sf.exists(), "File \"" + TEST_FILE_NAME + ch + "\" should not exist ((int)ch=" + (int)ch.charAt(0) + ").");
         }
     }
     @Test

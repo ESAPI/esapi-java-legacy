@@ -15,11 +15,11 @@
  */
 package org.owasp.esapi.reference.crypto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.UnsupportedEncodingException;
 
@@ -243,10 +243,8 @@ public class EncryptorTest {
             fail("testWithTooShortKey(): Caught unexpected exception; msg was: " + ex);
         }
 
-        assertTrue(
-                    "Expected 56-key DES to throw EncryptionException; " +
-                        "check Encryptor.EncryptionKeyLength in src/test/resources/esapi/ESAPI.properties file.",
-                    desTestFailed);
+        assertTrue(desTestFailed, "Expected 56-key DES to throw EncryptionException; " +
+                        "check Encryptor.EncryptionKeyLength in src/test/resources/esapi/ESAPI.properties file.");
     }
 
     /**
@@ -302,8 +300,7 @@ public class EncryptorTest {
             } // Else... use specified keySize.
  */
 
-            assertTrue(cipherXform + ": encoded key size of " + skey.getEncoded().length + " shorter than requested key size of: " + (keySize / 8),
-                    skey.getEncoded().length >= (keySize / 8) );
+            assertTrue(skey.getEncoded().length >= (keySize / 8), cipherXform + ": encoded key size of " + skey.getEncoded().length + " shorter than requested key size of: " + (keySize / 8));
 
             // Change to a possibly different cipher. This is kludgey at best. Am thinking about an
             // alternate way to do this using a new 'CryptoControls' class. Maybe not until release 2.1.
@@ -344,7 +341,7 @@ public class EncryptorTest {
             // Make sure we got back the same thing we started with.
             System.out.println("\tOriginal plaintext: " + origPlainText);
             System.out.println("\tResult after decryption: " + decryptedPlaintext);
-            assertEquals( "Failed to decrypt properly.", origPlainText.toString(), decryptedPlaintext.toString() );
+            assertEquals(origPlainText.toString(), decryptedPlaintext.toString(), "Failed to decrypt properly.");
 
             // Restore the previous cipher transformation. For now, this is only way to do this.
             @SuppressWarnings("deprecation")
@@ -502,8 +499,8 @@ public class EncryptorTest {
         String plaintext = "ridiculous:with:delimiters";    // Should now work w/ : (issue #28)
         String seal = instance.seal( plaintext, instance.getRelativeTimeStamp( 1000 * NSEC ) );
         try {
-            assertNotNull("Encryptor.seal() returned null", seal );
-            assertTrue("Failed to verify seal", instance.verifySeal( seal ) );
+            assertNotNull(seal, "Encryptor.seal() returned null");
+            assertTrue(instance.verifySeal( seal ), "Failed to verify seal");
         } catch ( Exception e ) {
             fail();
         }
