@@ -15,6 +15,14 @@
  */
 package org.owasp.esapi.reference;
 
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -29,6 +37,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.Authenticator;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.EncoderConstants;
@@ -47,59 +56,17 @@ import org.owasp.esapi.http.MockHttpServletResponse;
 import org.owasp.esapi.http.MockHttpSession;
 import org.owasp.esapi.util.FileTestUtils;
 import org.owasp.esapi.util.TestUtils;
-
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.assertThat;
-// import org.junit.Ignore;     // Doesn't seem to work with TestSuite.
-import org.junit.Rule;
-import org.junit.rules.ExpectedException;
 /**
  * The Class HTTPUtilitiesTest.
  *
  * @author Jeff Williams (jeff.williams@aspectsecurity.com)
  */
-public class HTTPUtilitiesTest extends TestCase
+public class HTTPUtilitiesTest
 {
     private static final Class<HTTPUtilitiesTest> CLASS = HTTPUtilitiesTest.class;
     private static final String CLASS_NAME = CLASS.getName();
-
-    /**
-     * Suite.
-     *
-     * @return the test
-     */
-    public static Test suite() {
-        return new TestSuite(HTTPUtilitiesTest.class);
-    }
-
-    /**
-     * Instantiates a new HTTP utilities test.
-     *
-     * @param testName the test name
-     */
-    public HTTPUtilitiesTest(String testName) {
-        super(testName);
-    }
-
-    /**
-     * {@inheritDoc}
-     * @throws Exception
-     */
-    protected void setUp() throws Exception {
-        // none
-    }
-
-    /**
-     * {@inheritDoc}
-     * @throws Exception
-     */
-    protected void tearDown() throws Exception {
-        // none
-    }
-
+   
+    @Test
     public void testCSRFToken() throws Exception {
         System.out.println( "CSRFToken");
         String username = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -122,6 +89,7 @@ public class HTTPUtilitiesTest extends TestCase
      * Test of addCSRFToken method, of class org.owasp.esapi.HTTPUtilities.
      * @throws AuthenticationException
      */
+    @Test
     public void testAddCSRFToken() throws AuthenticationException {
         Authenticator instance = ESAPI.authenticator();
         String username = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -142,6 +110,7 @@ public class HTTPUtilitiesTest extends TestCase
     /**
      * Test of assertSecureRequest method, of class org.owasp.esapi.HTTPUtilities.
      */
+    @Test
     public void testAssertSecureRequest() {
         System.out.println("assertSecureRequest");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -188,6 +157,7 @@ public class HTTPUtilitiesTest extends TestCase
      *
      * @throws EnterpriseSecurityException
      */
+    @Test
     public void testChangeSessionIdentifier() throws EnterpriseSecurityException {
         System.out.println("changeSessionIdentifier");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -208,6 +178,7 @@ public class HTTPUtilitiesTest extends TestCase
      * Test of getFileUploads() method, of class org.owasp.esapi.HTTPUtilities.
      * @throws IOException
      */
+    @Test
     public void testGetFileUploads() throws Exception {
         File home = null;
 
@@ -323,6 +294,7 @@ public class HTTPUtilitiesTest extends TestCase
      * which is as it should be.
      *
      */
+    @Test
     public void testGetFileUploadsTooManyFiles() throws Exception {
         File home = null;
 
@@ -367,7 +339,7 @@ public class HTTPUtilitiesTest extends TestCase
             }
                 // If this assertion fails, check the property HttpUtilities.MaxUploadFileCount in
                 // 'src/test/resources/esapi/ESAPI.properties' to make sure it is still to 2.
-            assertTrue("Did not catch expected ValidationUploadException because too many files uploaded.", caughtExpectedException );
+            assertTrue(caughtExpectedException, "Did not catch expected ValidationUploadException because too many files uploaded.");
         }
         finally
         {
@@ -380,6 +352,7 @@ public class HTTPUtilitiesTest extends TestCase
     /**
      * Test of killAllCookies method, of class org.owasp.esapi.HTTPUtilities.
      */
+    @Test
     public void testKillAllCookies() {
         System.out.println("killAllCookies");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -397,6 +370,7 @@ public class HTTPUtilitiesTest extends TestCase
     /**
      * Test of killCookie method, of class org.owasp.esapi.HTTPUtilities.
      */
+    @Test
     public void testKillCookie() {
         System.out.println("killCookie");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -418,6 +392,7 @@ public class HTTPUtilitiesTest extends TestCase
      * @throws ValidationException the validation exception
      * @throws IOException Signals that an I/O exception has occurred.
      */
+    @Test
     public void testSendSafeRedirect() throws Exception {
         System.out.println("sendSafeRedirect");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -440,13 +415,11 @@ public class HTTPUtilitiesTest extends TestCase
             // expected
         }
     }
-
-        @Rule
-        public ExpectedException thrown = ExpectedException.none();
-
+      
     /**
      * Test of setCookie method, of class org.owasp.esapi.HTTPUtilities.
      */
+    @Test
     public void testSetCookie() {
         System.out.println("setCookie");
         HTTPUtilities instance = ESAPI.httpUtilities();
@@ -476,6 +449,7 @@ public class HTTPUtilitiesTest extends TestCase
      * Test of setCookie method, of class org.owasp.esapi.HTTPUtilities.
      * Validation failures should prevent cookies being added.
      */
+    @Test
     public void testSetCookieExceedingMaxValueAndName() {
         HTTPUtilities instance = ESAPI.httpUtilities();
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -497,6 +471,7 @@ public class HTTPUtilitiesTest extends TestCase
      *
      * @throws java.lang.Exception
      */
+    @Test
     public void testGetStateFromEncryptedCookie() throws Exception {
         System.out.println("getStateFromEncryptedCookie");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -533,6 +508,7 @@ public class HTTPUtilitiesTest extends TestCase
     /**
      *
      */
+    @Test
     public void testSaveStateInEncryptedCookie() {
         System.out.println("saveStateInEncryptedCookie");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -559,6 +535,7 @@ public class HTTPUtilitiesTest extends TestCase
     /**
      *
      */
+    @Test
     public void testSaveTooLongStateInEncryptedCookieException() {
         System.out.println("saveTooLongStateInEncryptedCookie");
 
@@ -582,6 +559,7 @@ public class HTTPUtilitiesTest extends TestCase
     /**
      * Test set no cache headers.
      */
+    @Test
     public void testSetNoCacheHeaders() {
         System.out.println("setNoCacheHeaders");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -602,6 +580,7 @@ public class HTTPUtilitiesTest extends TestCase
      * @throws org.owasp.esapi.errors.AuthenticationException
      */
     @SuppressWarnings("deprecation")
+    @Test
     public void testDeprecatedSetRememberToken() throws AuthenticationException {
         System.out.println("setRememberToken");
         Authenticator instance = ESAPI.authenticator();
@@ -627,6 +606,7 @@ public class HTTPUtilitiesTest extends TestCase
      *
      * @throws org.owasp.esapi.errors.AuthenticationException
      */
+    @Test
     public void testSetRememberToken() throws Exception {
         //System.out.println("setRememberToken");
         Authenticator instance = ESAPI.authenticator();
@@ -659,6 +639,7 @@ public class HTTPUtilitiesTest extends TestCase
         assertEquals(HTTPUtilities.REMEMBER_TOKEN_COOKIE_NAME, cookie.getName());
     }
 
+    @Test
     public void testGetSessionAttribute() throws Exception {
         HttpServletRequest request = new MockHttpServletRequest();
         HttpSession session = request.getSession();
@@ -672,9 +653,10 @@ public class HTTPUtilitiesTest extends TestCase
         } catch ( ClassCastException cce ) {}
 
         Float test2 = ESAPI.httpUtilities().getSessionAttribute( session, "testAttribute" );
-        assertEquals( test2, 43f );
+        assertEquals( test2, 43f, .0001 );
     }
 
+    @Test
     public void testGetRequestAttribute() throws Exception {
         HttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute( "testAttribute", 43f );
@@ -686,7 +668,7 @@ public class HTTPUtilitiesTest extends TestCase
         } catch ( ClassCastException cce ) {}
 
         Float test2 = ESAPI.httpUtilities().getRequestAttribute( request, "testAttribute" );
-        assertEquals( test2, 43f );
+        assertEquals( test2, 43f ,.0001);
     }
 
     /** Test HTTPUtilities.getFileUploads with an unauthenticated (i.e.,
@@ -708,18 +690,12 @@ public class HTTPUtilitiesTest extends TestCase
      *  be made about the specific order these test cases within a test suite
      *  are executed in.
      *
-     *  Consequently, I ignoring this specific test by commenting it out for the
-     *  concerns mentioned above. Unfortunately, the @Ignore annotation from
-     *  JUnit 4 doesn't work here; apparently, it doesn't play nicely with the JUnit 3
-     *  construct of
-     *      public static Test suite() {
-     *          return new TestSuite(HTTPUtilitiesTest.class);
-     *      }
      *
      *  Note, however, the test does give the expected results and fails the
      *  upload as intended.
      */
 /********************* KWWALL Commented Out - Do not delete this comment or test! *************
+    @Test
     public void testGetFileUploadsUnauthenticatedUser() throws Exception {
         System.out.print( "testGetFileUploadsUnauthenticatedUser" );
 

@@ -1,17 +1,17 @@
 package org.owasp.esapi.reference.accesscontrol;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.AccessController;
 import org.owasp.esapi.errors.AccessControlException;
-import org.owasp.esapi.reference.accesscontrol.AlwaysFalseACR;
-import org.owasp.esapi.reference.accesscontrol.AlwaysTrueACR;
-import org.owasp.esapi.reference.accesscontrol.ExperimentalAccessController;
 
 /**
  * Answers the question: is the AccessController itself working properly?
@@ -22,7 +22,7 @@ public class AccessControllerTest {
 
     protected AccessController accessController;
 
-    @Before
+    @BeforeEach
     public void setup() {
         Map accessControlRules = new HashMap(3);
         accessControlRules.put("AlwaysTrue", new AlwaysTrueACR());
@@ -33,27 +33,31 @@ public class AccessControllerTest {
 
     @Test
     public void isAuthorized() {
-        assertEquals("Rule Not Found: null", accessController.isAuthorized(null, null), false);
-        assertEquals("Rule Not Found: Invalid Key", accessController.isAuthorized("A key that does not map to a rule", null), false);
+        assertEquals(accessController.isAuthorized(null, null), false, "Rule Not Found: null");
+        assertEquals(accessController.isAuthorized("A key that does not map to a rule", null), false, "Rule Not Found: Invalid Key");
 
-        assertEquals("AlwaysTrue", accessController.isAuthorized("AlwaysTrue", null), true);
-        assertEquals("AlwaysFalse", accessController.isAuthorized("AlwaysFalse", null), false);
+        assertEquals(accessController.isAuthorized("AlwaysTrue", null), true, "AlwaysTrue");
+        assertEquals(accessController.isAuthorized("AlwaysFalse", null), false, "AlwaysFalse");
 
-        assertEquals("EchoRuntimeParameter: True", accessController.isAuthorized("EchoRuntimeParameter", Boolean.TRUE), true );
-        assertEquals("EchoRuntimeParameter: False", accessController.isAuthorized("EchoRuntimeParameter", Boolean.FALSE), false);
-        assertEquals("EchoRuntimeParameter: ClassCastException", accessController.isAuthorized("EchoRuntimeParameter", "This is not a boolean"), false);
-        assertEquals("EchoRuntimeParameter: null Runtime Parameter", accessController.isAuthorized("EchoRuntimeParameter", null), false);
+        assertEquals(accessController.isAuthorized("EchoRuntimeParameter", Boolean.TRUE), true, "EchoRuntimeParameter: True");
+        assertEquals(accessController.isAuthorized("EchoRuntimeParameter", Boolean.FALSE), false, "EchoRuntimeParameter: False");
+        assertEquals(accessController.isAuthorized("EchoRuntimeParameter", "This is not a boolean"), false, "EchoRuntimeParameter: ClassCastException");
+        assertEquals(accessController.isAuthorized("EchoRuntimeParameter", null), false, "EchoRuntimeParameter: null Runtime Parameter");
     }
 
-    @Test (expected = AccessControlException.class)
+    @Test
     public void enforceAuthorizationRuleNotFoundNullKey() throws Exception {
-        accessController.assertAuthorized(null, null);
-    }
-    @Test (expected = AccessControlException.class)
-    public void enforceAuthorizationRuleAKeyThatDoesNotMapToARule() throws Exception {
-        accessController.assertAuthorized("A key that does not map to a rule", null);
+        assertThrows(AccessControlException.class, () -> {
+            accessController.assertAuthorized(null, null);
+        });
     }
 
+    @Test
+    public void enforceAuthorizationRuleAKeyThatDoesNotMapToARule() throws Exception {
+        assertThrows(AccessControlException.class, () -> {
+            accessController.assertAuthorized("A key that does not map to a rule", null);
+        });
+    }
 
     @Test
     //Should not throw an exception
@@ -61,9 +65,11 @@ public class AccessControllerTest {
         accessController.assertAuthorized("AlwaysTrue", null);
     }
 
-    @Test (expected = AccessControlException.class)
+    @Test
     public void enforceAuthorizationAlwaysFalse() throws Exception {
-        accessController.assertAuthorized("AlwaysFalse", null);
+        assertThrows(AccessControlException.class, () -> {
+            accessController.assertAuthorized("AlwaysFalse", null);
+        });
     }
 
     /**
@@ -80,22 +86,28 @@ public class AccessControllerTest {
      * Ensure that isAuthorized translates into an exception if enforceAuthorization
      * is called and isAuthorized returns false
      */
-    @Test (expected = AccessControlException.class)
+    @Test
     public void enforceAuthorizationEchoRuntimeParameterFalse() throws Exception {
-        accessController.assertAuthorized("EchoRuntimeParameter", Boolean.FALSE);
+        assertThrows(AccessControlException.class, () -> {
+            accessController.assertAuthorized("EchoRuntimeParameter", Boolean.FALSE);
+        });
     }
 
-    @Test (expected = AccessControlException.class)
+    @Test
     public void enforceAuthorizationEchoRuntimeParameterClassCastException() throws Exception {
-        accessController.assertAuthorized("EchoRuntimeParameter", "This is not a boolean");
+        assertThrows(AccessControlException.class, () -> {
+            accessController.assertAuthorized("EchoRuntimeParameter", "This is not a boolean");
+        });
     }
 
-    @Test (expected = AccessControlException.class)
+    @Test
     public void enforceAuthorizationEchoRuntimeParameterNullRuntimeParameter() throws Exception {
-        accessController.assertAuthorized("EchoRuntimeParameter", null);
+        assertThrows(AccessControlException.class, () -> {
+            accessController.assertAuthorized("EchoRuntimeParameter", null);
+        });
     }
 
-    @org.junit.Test
+    @Test
     public void delegatingACR() throws Exception {
         DelegatingACR delegatingACR = new DelegatingACR();
         DynaBeanACRParameter policyParameter = new DynaBeanACRParameter();
@@ -106,15 +118,14 @@ public class AccessControllerTest {
         policyParameter.set("delegateMethod", "equals");
         policyParameter.set("parameterClasses", new String[] {"java.lang.Object"});
         delegatingACR.setPolicyParameters(policyParameter);
-        org.junit.Assert.assertFalse(delegatingACR.isAuthorized(new Object[] {new Object()}));
-        org.junit.Assert.assertFalse(delegatingACR.isAuthorized(new Object[] {delegatingACR}));
-
+        assertFalse(delegatingACR.isAuthorized(new Object[] {new Object()}));
+        assertFalse(delegatingACR.isAuthorized(new Object[] {delegatingACR}));
 
         policyParameter.set("delegateClass", "org.owasp.esapi.reference.accesscontrol.AlwaysTrueACR");
         policyParameter.set("delegateMethod", "isAuthorized");
         policyParameter.set("parameterClasses", new String[] {"java.lang.Object"});
         delegatingACR.setPolicyParameters(policyParameter);
-        org.junit.Assert.assertTrue(delegatingACR.isAuthorized(new Object[] {null}));
+        assertTrue(delegatingACR.isAuthorized(new Object[] {null}));
 
         delegatingACR = new DelegatingACR();
         policyParameter = new DynaBeanACRParameter();
@@ -122,7 +133,7 @@ public class AccessControllerTest {
         policyParameter.set("delegateMethod", "isAuthorized");
         policyParameter.set("parameterClasses", new String[] {"java.lang.Object"});
         delegatingACR.setPolicyParameters(policyParameter);
-        org.junit.Assert.assertFalse(delegatingACR.isAuthorized(new Object[] {null}));
+        assertFalse(delegatingACR.isAuthorized(new Object[] {null}));
     }
 
 }

@@ -15,11 +15,12 @@
  */
 package org.owasp.esapi.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -27,6 +28,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -35,9 +38,8 @@ import java.util.Set;
 
 import javax.servlet.http.Cookie;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Encoder;
 import org.owasp.esapi.EncoderConstants;
@@ -64,8 +66,8 @@ public class ValidatorTest {
 
     private static final String PREFERRED_ENCODING = "UTF-8";
 
-    @Rule
-    public TemporaryFolder tempFolder = new TemporaryFolder();
+    @TempDir
+    Path tempFolder;
 
     @Test
     public void testAddRule() {
@@ -96,7 +98,7 @@ public class ValidatorTest {
         ValidationRule rule = new StringValidationRule("rule");
         validator.addRule(rule);
         assertEquals(rule, validator.getRule("rule"));
-        assertFalse("Found unexpected validation rule named 'ridiculous'.", rule == validator.getRule("ridiculous"));
+        assertFalse(rule == validator.getRule("ridiculous"), "Found unexpected validation rule named 'ridiculous'.");
     }
 
     @Test
@@ -188,7 +190,7 @@ public class ValidatorTest {
         Validator instance = ESAPI.validator();
         ValidationErrorList errors = new ValidationErrorList();
         String testName = "aspe%20ct.txt";
-        assertEquals("Percent encoding is not changed", testName, instance.getValidFileName("test", testName, ESAPI.securityConfiguration().getAllowedFileExtensions(), false, errors));
+        assertEquals(testName, instance.getValidFileName("test", testName, ESAPI.securityConfiguration().getAllowedFileExtensions(), false, errors), "Percent encoding is not changed");
     }
 
     @Test
@@ -241,12 +243,11 @@ public class ValidatorTest {
         Validator instance = ESAPI.validator();
         char invalidChars[] = "/\\:*?\"<>|".toCharArray();
         for (int i = 0; i < invalidChars.length; i++) {
-            assertFalse(invalidChars[i] + " is an invalid character for a filename",
-                    instance.isValidFileName("test", "as" + invalidChars[i] + "pect.txt", false));
+            assertFalse(instance.isValidFileName("test", "as" + invalidChars[i] + "pect.txt", false), invalidChars[i] + " is an invalid character for a filename");
         }
-        assertFalse("Files must have an extension", instance.isValidFileName("test", "", false));
-        assertFalse("Files must have a valid extension", instance.isValidFileName("test.invalidExtension", "", false));
-        assertFalse("Filennames cannot be the empty string", instance.isValidFileName("test", "", false));
+        assertFalse(instance.isValidFileName("test", "", false), "Files must have an extension");
+        assertFalse(instance.isValidFileName("test.invalidExtension", "", false), "Files must have a valid extension");
+        assertFalse(instance.isValidFileName("test", "", false), "Filennames cannot be the empty string");
     }
 
     // Reset 'parent' depending on where Windows is installed so running off
@@ -395,24 +396,30 @@ public class ValidatorTest {
     // GHSL-2022-008 - CVE-2022-23457 - Patched in commit a0d67b7
     @Test
     public void testIsValidDirectoryPathGHSL_POC() throws IOException {
-        // Note this uses different 'parent' and 'input' directories that generally don't already
-        // exist, so we will may have to create them and then remove them. The above
-        // mkdir() method does this.
-
         Validator instance = ESAPI.validator();
         ValidationErrorList errors = new ValidationErrorList();
+        
+        Path unassociatedFolder = tempFolder.resolve("child-directory1");
+        Path invalidLineageDir = Files.createDirectories(unassociatedFolder);
 
-        String invalidPath = tempFolder.newFolder("esapi-test2").getAbsolutePath();
-        File parent = tempFolder.newFolder("sibling-of-esapi-test2");
-        String validPath = tempFolder.newFolder("sibling-of-esapi-test2", "child").getCanonicalPath();
-
+        Path validParentPath = tempFolder.resolve("valid-parent-directory/child-directory2");
+        Path validDirPath = Files.createDirectories(validParentPath);
+        
+        File validParentDir = validDirPath.toFile().getParentFile(); 
+        
+        
         // Before the fix, this incorrectly would return 'true' even though
         // 'esapi-test2' directory clearly was not within the 'esapi-test'
         // directory.
         //
-        assertFalse( instance.isValidDirectoryPath("GHSL-2022-008", invalidPath, parent, false, errors) );
+        assertFalse( instance.isValidDirectoryPath("GHSL-2022-008", invalidLineageDir.toFile().getAbsolutePath(), validParentDir, false, errors) );
         assertEquals( 1, errors.size() );
-        assertTrue (instance.isValidDirectoryPath("GHSL-2022-008", validPath, parent, false, new ValidationErrorList()));
+        errors = new ValidationErrorList();
+        assertFalse( instance.isValidDirectoryPath("GHSL-2022-008", invalidLineageDir.toFile().getCanonicalPath(), validParentDir, false, errors) );
+        assertEquals( 1, errors.size() );
+        
+        assertTrue (instance.isValidDirectoryPath("GHSL-2022-008", validDirPath.toFile().getAbsolutePath(), validParentDir, false, new ValidationErrorList()));
+        assertTrue (instance.isValidDirectoryPath("GHSL-2022-008", validDirPath.toFile().getCanonicalPath(), validParentDir, false, new ValidationErrorList()));
     }
 
 
@@ -498,14 +505,14 @@ public class ValidatorTest {
     public void testIsValidFileName() {
         System.out.println("isValidFileName");
         Validator instance = ESAPI.validator();
-        assertTrue("Simple valid filename with a valid extension", instance.isValidFileName("test", "aspect.txt", false));
-        assertTrue("All valid filename characters are accepted", instance.isValidFileName("test", "!@#$%^&{}[]()_+-=,.~'` abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890.txt", false));
-        assertTrue("Legal filenames that decode to legal filenames are accepted", instance.isValidFileName("test", "aspe%20ct.txt", false));
+        assertTrue(instance.isValidFileName("test", "aspect.txt", false), "Simple valid filename with a valid extension");
+        assertTrue(instance.isValidFileName("test", "!@#$%^&{}[]()_+-=,.~'` abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890.txt", false), "All valid filename characters are accepted");
+        assertTrue(instance.isValidFileName("test", "aspe%20ct.txt", false), "Legal filenames that decode to legal filenames are accepted");
 
         ValidationErrorList errors = new ValidationErrorList();
-        assertTrue("Simple valid filename with a valid extension", instance.isValidFileName("test", "aspect.txt", false, errors));
-        assertTrue("All valid filename characters are accepted", instance.isValidFileName("test", "!@#$%^&{}[]()_+-=,.~'` abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890.txt", false, errors));
-        assertTrue("Legal filenames that decode to legal filenames are accepted", instance.isValidFileName("test", "aspe%20ct.txt", false, errors));
+        assertTrue(instance.isValidFileName("test", "aspect.txt", false, errors), "Simple valid filename with a valid extension");
+        assertTrue(instance.isValidFileName("test", "!@#$%^&{}[]()_+-=,.~'` abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890.txt", false, errors), "All valid filename characters are accepted");
+        assertTrue(instance.isValidFileName("test", "aspe%20ct.txt", false, errors), "Legal filenames that decode to legal filenames are accepted");
         assertEquals(0, errors.size());
     }
 
@@ -1146,10 +1153,12 @@ public class ValidatorTest {
         assertFalse(isValid);
     }
 
-    @Test(expected = ValidationException.class)
+    @Test
     public void testRegexWithGetValid() throws IntrusionException, ValidationException {
         Validator v = ESAPI.validator();
-        String foo = v.getValidInput("RegexString", "%2d%2d%3e%3c%2f%73%43%72%49%70%54%3e%3c%73%43%72%49%70%54%3e%61%6c%65%72%74%28%31%36%35%38%38%29%3c%2f%73%43%72%49%70%54%3e", "RegexString", 30000, true);
+        assertThrows (ValidationException.class, () -> { 
+            v.getValidInput("RegexString", "%2d%2d%3e%3c%2f%73%43%72%49%70%54%3e%3c%73%43%72%49%70%54%3e%61%6c%65%72%74%28%31%36%35%38%38%29%3c%2f%73%43%72%49%70%54%3e", "RegexString", 30000, true);
+        });
     }
 
     @Test

@@ -3,7 +3,7 @@
  *
  * This file is part of the Open Web Application Security Project (OWASP)
  * Enterprise Security API (ESAPI) project. For details, please see
- * <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
+ *  <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
  *
  * Copyright (c) 2008-2018 - The OWASP Foundation
  *
@@ -14,15 +14,16 @@
 
 package org.owasp.esapi.codecs.percent;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.owasp.esapi.codecs.percent.PercentCodecStringTest.PERCENT_CODEC_IMMUNE;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.stream.Stream;
 
-import org.junit.Test;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.owasp.esapi.codecs.PercentCodec;
 import org.owasp.esapi.codecs.PushbackString;
 import org.owasp.esapi.codecs.abstraction.AbstractCodecCharacterTest;
@@ -32,9 +33,8 @@ import org.owasp.esapi.codecs.abstraction.AbstractCodecCharacterTest;
  *
  */
 public class PercentCodecCharacterTest extends AbstractCodecCharacterTest {
-    @Parameters(name = "{0}")
-    public static Collection<Object[]> buildTests() {
-        Collection<Object[]> tests = new ArrayList<>();
+
+    public static Stream<CodecCharacterTestTuple> buildTests() {
         Collection<CodecCharacterTestTuple> tuples = new ArrayList<>();
 
         tuples.add(newTuple("%3C", Character.valueOf('<')));
@@ -47,11 +47,7 @@ public class PercentCodecCharacterTest extends AbstractCodecCharacterTest {
             tuples.add(newTuple(Character.toString(c), c));
         }
 
-        for (CodecCharacterTestTuple tuple : tuples) {
-            tests.add(new Object[] { tuple });
-        }
-
-        return tests;
+        return tuples.stream();
     }
 
     private static CodecCharacterTestTuple newTuple(String encodedInput, Character decoded) {
@@ -64,20 +60,17 @@ public class PercentCodecCharacterTest extends AbstractCodecCharacterTest {
         return tuple;
     }
 
-    public PercentCodecCharacterTest(CodecCharacterTestTuple tuple) {
-        super(tuple);
-    }
-
     @Override
-    @Test
-    public void testDecodePushbackSequence() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("buildTests")
+    public void testDecodePushbackSequence(CodecCharacterTestTuple tuple) {
         // check duplicated from PushbackSequence handling in PercentCodec.
-        boolean inputIsEncoded = input.startsWith("%");
+        boolean inputIsEncoded = tuple.input.startsWith("%");
 
         if (inputIsEncoded) {
-            assertInputIsDecodedToValue();
+            assertInputIsDecodedToValue(tuple);
         } else {
-            assertInputIsDecodedToNull();
+            assertInputIsDecodedToNull(tuple);
         }
     }
 
@@ -86,10 +79,10 @@ public class PercentCodecCharacterTest extends AbstractCodecCharacterTest {
      * the PushbackString index has incremented.
      */
     @SuppressWarnings("unchecked")
-    private void assertInputIsDecodedToValue() {
-        PushbackString pbs = new PushbackString(input);
+    private void assertInputIsDecodedToValue(CodecCharacterTestTuple tuple) {
+        PushbackString pbs = new PushbackString(tuple.input);
         int startIndex = pbs.index();
-        assertEquals(decodedValue, codec.decodeCharacter(pbs));
+        assertEquals(tuple.decodedValue, tuple.codec.decodeCharacter(pbs));
         assertTrue(startIndex < pbs.index());
     }
 
@@ -98,10 +91,10 @@ public class PercentCodecCharacterTest extends AbstractCodecCharacterTest {
      * remains unchanged.
      */
     @SuppressWarnings("unchecked")
-    private void assertInputIsDecodedToNull() {
-        PushbackString pbs = new PushbackString(input);
+    private void assertInputIsDecodedToNull(CodecCharacterTestTuple tuple) {
+        PushbackString pbs = new PushbackString(tuple.input);
         int startIndex = pbs.index();
-        assertEquals(null, codec.decodeCharacter(pbs));
+        assertEquals(null, tuple.codec.decodeCharacter(pbs));
         assertEquals(startIndex, pbs.index());
     }
 

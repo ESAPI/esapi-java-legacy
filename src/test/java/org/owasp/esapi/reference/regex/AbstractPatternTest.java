@@ -3,7 +3,7 @@
  *
  * This file is part of the Open Web Application Security Project (OWASP)
  * Enterprise Security API (ESAPI) project. For details, please see
- * <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
+ *  <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
  *
  * Copyright (c) 2008-2018 - The OWASP Foundation
  *
@@ -13,23 +13,20 @@
  */
 package org.owasp.esapi.reference.regex;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.regex.Pattern;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Abstract parameterized test case meant to assist with verifying regular expressions in test scope.
  * <br/>
- * Sub-classes are expected to provide instances of {@link PatternTestTuple} to this instance.
+ * Sub-classes are expected to provide instances of {@link PatternTestTuple} via a static <code>buildTests()</code> method.
  * <br/>
- * For better test naming output specify {@link PatternTestTuple#description} and use <code> @Parameters (name="{0}")</code>,
- * where '0' is the index that the PatternTestTuple reference appears in the constructor.
+ * For better test naming output specify {@link PatternTestTuple#description}.
  */
-@RunWith(Parameterized.class)
 public abstract class AbstractPatternTest {
 
     /**
@@ -52,19 +49,11 @@ public abstract class AbstractPatternTest {
         }
     }
 
-    private String input;
-    private Pattern pattern;
-    private boolean shouldMatch;
-
-    public AbstractPatternTest(PatternTestTuple tuple) {
-        this.input = tuple.input;
-        this.pattern = Pattern.compile(tuple.regex);
-        this.shouldMatch = tuple.shouldMatch;
-    }
-
-    @Test
-    public void checkPatternMatches() {
-        assertEquals(shouldMatch, pattern.matcher(input).matches());
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("buildTests")
+    public void checkPatternMatches(PatternTestTuple tuple) {
+        Pattern pattern = Pattern.compile(tuple.regex);
+        assertEquals(tuple.shouldMatch, pattern.matcher(tuple.input).matches());
     }
 
 }

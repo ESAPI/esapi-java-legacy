@@ -3,7 +3,7 @@
  *
  * This file is part of the Open Web Application Security Project (OWASP)
  * Enterprise Security API (ESAPI) project. For details, please see
- * <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
+ * <a href="http://owasp.org">http://owasp.org</a>.
  *
  * Copyright (c) 2008-2018 - The OWASP Foundation
  *
@@ -16,9 +16,13 @@ package org.owasp.esapi.reference.regex;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.stream.Stream;
 
-import org.junit.Assume;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.owasp.esapi.reference.DefaultSecurityConfiguration;
 
 /**
@@ -41,15 +45,14 @@ public class EsapiWhitelistValidationPatternTester extends AbstractPatternTest {
         + "this class into your project, update the regex being tested, and update all "
         + "associated input expectations for your unique environment.";
 
-    @Parameters(name = "{0}-{1}")
-    public static Collection<Object[]> createDefaultPatternTests() {
-        Collection<Object[]> parameters = new ArrayList<>();
+    public static Stream<Arguments> createDefaultPatternTests() {
+        List<Arguments> parameters = new ArrayList<>();
 
         for (PatternTestTuple tuple : buildHttpQueryStringTests()) {
-            parameters.add(new Object[] { HTTP_QUERY_STRING_PROP_NAME, tuple });
+            parameters.add(Arguments.of(HTTP_QUERY_STRING_PROP_NAME, tuple));
         }
 
-        return parameters;
+        return parameters.stream();
     }
 
     private static Collection<PatternTestTuple> buildHttpQueryStringTests() {
@@ -85,8 +88,9 @@ public class EsapiWhitelistValidationPatternTester extends AbstractPatternTest {
         return tuple;
     }
 
-    public EsapiWhitelistValidationPatternTester(String property, PatternTestTuple tuple) {
-        super(tuple);
+    @ParameterizedTest(name = "{0}-{1}")
+    @MethodSource("createDefaultPatternTests")
+    public void checkPatternMatches(String property, PatternTestTuple tuple) {
         /*
          * This next block causes the case to be skipped programatically if the regex being tested
          * is different than the one being loaded at runtime.
@@ -96,8 +100,10 @@ public class EsapiWhitelistValidationPatternTester extends AbstractPatternTest {
          * behavior.
          */
         DefaultSecurityConfiguration configuration = new DefaultSecurityConfiguration();
-        Assume.assumeTrue(CONFIGURATION_PATTERN_MISMATCH_MESSAGE, configuration.getValidationPattern(property)
-            .toString().equals(tuple.regex));
+        Assumptions.assumeTrue(configuration.getValidationPattern(property)
+            .toString().equals(tuple.regex), CONFIGURATION_PATTERN_MISMATCH_MESSAGE);
+
+        super.checkPatternMatches(tuple);
     }
 
 }

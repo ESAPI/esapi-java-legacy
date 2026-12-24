@@ -1,9 +1,8 @@
 package org.owasp.esapi.util;
 
-import static org.junit.Assert.*;
-import junit.framework.JUnit4TestAdapter;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.codecs.Hex;
 
 /** JUnit test for {@code ByteConversionUtil}. */
@@ -69,15 +68,7 @@ public class ByteConversionUtilTest {
         }
     }
 
-    /**
-     * Run all the test cases in this suite.
-     * This is to allow running from {@code org.owasp.esapi.AllTests} which
-     * uses a JUnit 3 test runner.
-     */
-    public static junit.framework.Test suite() {
-        return new JUnit4TestAdapter(ByteConversionUtilTest.class);
-    }
-
+  
     private void debug(String msg) {
         if ( VERBOSE ) {
             System.err.println(msg);

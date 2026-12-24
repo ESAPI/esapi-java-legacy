@@ -1,24 +1,55 @@
 package org.owasp.esapi.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.owasp.esapi.PropNames.ACCESS_CONTROL_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.ALLOW_MULTIPLE_ENCODING;
+import static org.owasp.esapi.PropNames.APPLICATION_NAME;
+import static org.owasp.esapi.PropNames.APPROVED_EXECUTABLES;
+import static org.owasp.esapi.PropNames.APPROVED_UPLOAD_EXTENSIONS;
+import static org.owasp.esapi.PropNames.AUTHENTICATION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.CANONICALIZATION_CODECS;
+import static org.owasp.esapi.PropNames.CIPHER_TRANSFORMATION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_ACCESS_CONTROL_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_AUTHENTICATION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_ENCODER_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_ENCRYPTION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_EXECUTOR_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_HTTP_UTILITIES_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_INTRUSION_DETECTION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_LOG_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_RANDOMIZER_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DEFAULT_VALIDATOR_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.DISABLE_INTRUSION_DETECTION;
+import static org.owasp.esapi.PropNames.ENCODER_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.ENCRYPTION_ALGORITHM;
+import static org.owasp.esapi.PropNames.ENCRYPTION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.EXECUTOR_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.HTTP_UTILITIES_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.INTRUSION_DETECTION_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.IV_TYPE;
+import static org.owasp.esapi.PropNames.KDF_PRF_ALG;
+import static org.owasp.esapi.PropNames.KEY_LENGTH;
+import static org.owasp.esapi.PropNames.LOG_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.MASTER_SALT;
+import static org.owasp.esapi.PropNames.MAX_UPLOAD_FILE_BYTES;
+import static org.owasp.esapi.PropNames.PASSWORD_PARAMETER_NAME;
+import static org.owasp.esapi.PropNames.RANDOMIZER_IMPLEMENTATION;
+import static org.owasp.esapi.PropNames.USERNAME_PARAMETER_NAME;
+import static org.owasp.esapi.PropNames.VALIDATOR_IMPLEMENTATION;
 
-import java.util.regex.Pattern;
 import java.util.Properties;
+import java.util.regex.Pattern;
 
-import org.junit.Test;
-
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.ESAPI;
-import org.owasp.esapi.Logger;
+import org.owasp.esapi.PropNames.DefaultSearchPath;
 import org.owasp.esapi.SecurityConfiguration;
 import org.owasp.esapi.errors.ConfigurationException;
-import org.owasp.esapi.PropNames.DefaultSearchPath;
-
-import static org.owasp.esapi.PropNames.*;
 
 public class DefaultSecurityConfigurationTest {
 
@@ -27,14 +58,12 @@ public class DefaultSecurityConfigurationTest {
         properties.setProperty(key, val);
         return new DefaultSecurityConfiguration(properties);
     }
-
     @Test
     public void testGetApplicationName() {
         final String expected = "ESAPI_UnitTests";
         DefaultSecurityConfiguration secConf = this.createWithProperty(APPLICATION_NAME, expected);
         assertEquals(expected, secConf.getApplicationName());
     }
-
     @Test
     public void testGetLogImplementation() {
         //test the default
@@ -45,7 +74,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(LOG_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getLogImplementation());
     }
-
     @Test
     public void testAuthenticationImplementation() {
         //test the default
@@ -56,7 +84,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(AUTHENTICATION_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getAuthenticationImplementation());
     }
-
     @Test
     public void testEncoderImplementation() {
         //test the default
@@ -67,7 +94,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(ENCODER_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getEncoderImplementation());
     }
-
     @Test
     public void testAccessControlImplementation() {
         //test the default
@@ -78,7 +104,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(ACCESS_CONTROL_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getAccessControlImplementation());
     }
-
     @Test
     public void testEncryptionImplementation() {
         //test the default
@@ -89,7 +114,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(ENCRYPTION_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getEncryptionImplementation());
     }
-
     @Test
     public void testIntrusionDetectionImplementation() {
         //test the default
@@ -100,7 +124,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(INTRUSION_DETECTION_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getIntrusionDetectionImplementation());
     }
-
     @Test
     public void testRandomizerImplementation() {
         //test the default
@@ -111,7 +134,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(RANDOMIZER_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getRandomizerImplementation());
     }
-
     @Test
     public void testExecutorImplementation() {
         //test the default
@@ -122,7 +144,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(EXECUTOR_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getExecutorImplementation());
     }
-
     @Test
     public void testHTTPUtilitiesImplementation() {
         //test the default
@@ -133,7 +154,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(HTTP_UTILITIES_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getHTTPUtilitiesImplementation());
     }
-
     @Test
     public void testValidationImplementation() {
         //test the default
@@ -144,7 +164,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(VALIDATOR_IMPLEMENTATION, expected);
         assertEquals(expected, secConf.getValidationImplementation());
     }
-
     @Test
     public void testGetEncryptionKeyLength() {
         // test the default
@@ -155,7 +174,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(KEY_LENGTH, String.valueOf(expected));
         assertEquals(expected, secConf.getEncryptionKeyLength());
     }
-
     @Test
     public void testGetKDFPseudoRandomFunction() {
         // test the default
@@ -166,7 +184,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(KDF_PRF_ALG, expected);
         assertEquals(expected, secConf.getKDFPseudoRandomFunction());
     }
-
     @Test
     public void testGetMasterSalt() {
         try {
@@ -185,7 +202,6 @@ public class DefaultSecurityConfigurationTest {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(properties);
         assertEquals(salt, new String(secConf.getMasterSalt()));
     }
-
     @Test
     public void testGetAllowedExecutables() {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties());
@@ -208,7 +224,6 @@ public class DefaultSecurityConfigurationTest {
         //at least we know that this behavior exists, the property should'nt have spaces between values
         assertEquals(" /bin/cvs", allowedExecutables.get(2));
     }
-
     @Test
     public void testGetAllowedFileExtensions() {
 
@@ -224,7 +239,6 @@ public class DefaultSecurityConfigurationTest {
         assertEquals(4, allowedFileExtensions.size());
         assertEquals(".html", allowedFileExtensions.get(2));
     }
-
     @Test
     public void testGetAllowedFileUploadSize() {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties());
@@ -235,7 +249,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(MAX_UPLOAD_FILE_BYTES, String.valueOf(expected));
         assertEquals(expected, secConf.getAllowedFileUploadSize());
     }
-
     @Test
     public void testGetParameterNames() {
         //test the default
@@ -250,7 +263,6 @@ public class DefaultSecurityConfigurationTest {
         assertEquals("j_password", secConf.getPasswordParameterName());
         assertEquals("j_username", secConf.getUsernameParameterName());
     }
-
     @Test
     public void testGetEncryptionAlgorithm() {
         //test the default
@@ -260,7 +272,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(ENCRYPTION_ALGORITHM, "3DES");
         assertEquals("3DES", secConf.getEncryptionAlgorithm());
     }
-
     @Test
     public void testGetCipherXProperties() {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties());
@@ -303,7 +314,6 @@ public class DefaultSecurityConfigurationTest {
         ivType = secConf.getIVType();
         assertEquals(ivType, "random");
     }
-
     @Test
     public void testGetAllowMultipleEncoding() {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties());
@@ -318,7 +328,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(ALLOW_MULTIPLE_ENCODING, "no");
         assertFalse(secConf.getAllowMultipleEncoding());
     }
-
     @Test
     public void testGetDefaultCanonicalizationCodecs() {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties());
@@ -328,7 +337,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(CANONICALIZATION_CODECS, property);
         assertTrue(secConf.getDefaultCanonicalizationCodecs().contains("org.owasp.esapi.codecs.TestCodec1"));
     }
-
     @Test
     public void testGetDisableIntrusionDetection() {
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties());
@@ -343,7 +351,6 @@ public class DefaultSecurityConfigurationTest {
         secConf = this.createWithProperty(DISABLE_INTRUSION_DETECTION, "false");
         assertFalse(secConf.getDisableIntrusionDetection());
     }
-
     @Test
     public void testNoSuchPropFile(){
         try {
@@ -351,8 +358,8 @@ public class DefaultSecurityConfigurationTest {
             DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration("NoSuchEsapiPropFileXyzzy.properties");
         }
         catch( ConfigurationException cex ) {
-            assertNotNull("Caught exception with null exception msg", cex.getMessage() );
-            assertFalse("Exception msg is empty string", cex.getMessage().equals("") );
+            assertNotNull(cex.getMessage(), "Caught exception with null exception msg");
+            assertFalse(cex.getMessage().equals(""), "Exception msg is empty string");
         }
         catch( Throwable t ) {
             fail("testNoSuchPropFile(): Unexpected exception type: " + t.getClass().getName() + "; ex msg: " + t);
@@ -363,7 +370,6 @@ public class DefaultSecurityConfigurationTest {
     private String patternOrNull(Pattern p){
         return null==p?null:p.pattern();
     }
-
     @Test
     public void testRootCPLoading(){
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration("ESAPI-root-cp.properties");
@@ -371,7 +377,6 @@ public class DefaultSecurityConfigurationTest {
         assertNull(secConf.getValidationPattern("Test2"));
         assertNull(secConf.getValidationPattern("TestC"));
     }
-
     @Test
     public void testRootCPLoadingAlt(){
         // This should work also via the class loader.
@@ -380,7 +385,6 @@ public class DefaultSecurityConfigurationTest {
         assertNull(secConf.getValidationPattern("Test2"));
         assertNull(secConf.getValidationPattern("TestC"));
     }
-
     @Test
     public void testRootCPLoadingAlt2(){
         try {
@@ -388,14 +392,13 @@ public class DefaultSecurityConfigurationTest {
             DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration("/ESAPI-root-cp.properties");
         }
         catch( ConfigurationException cex ) {
-            assertNotNull("Caught exception with null exception msg", cex.getMessage() );
-            assertFalse("Exception msg is empty string", cex.getMessage().equals("") );
+            assertNotNull(cex.getMessage(), "Caught exception with null exception msg");
+            assertFalse(cex.getMessage().equals(""), "Exception msg is empty string");
         }
         catch( Throwable t ) {
             fail("testNoSuchPropFile(): Unexpected exception type: " + t.getClass().getName() + "; ex msg: " + t);
         }
     }
-
     @Test
     public void testValidationsPropertiesFileOptions(){
         DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration("ESAPI-SingleValidatorFileChecker.properties");
@@ -482,10 +485,8 @@ public class DefaultSecurityConfigurationTest {
     @Test
     public void testDeprecatedMethods()
     {
-        assertTrue("1: Deprecated (1st) method returns different value than new (2nd) method",
-                    ESAPI.securityConfiguration().getDisableIntrusionDetection() ==
-                      ESAPI.securityConfiguration().getBooleanProp( DISABLE_INTRUSION_DETECTION )
-                  );
+        assertTrue(ESAPI.securityConfiguration().getDisableIntrusionDetection() ==
+                      ESAPI.securityConfiguration().getBooleanProp( DISABLE_INTRUSION_DETECTION ), "1: Deprecated (1st) method returns different value than new (2nd) method");
         // TODO: add some more tests here for the deprecated replacements.
     }
 }

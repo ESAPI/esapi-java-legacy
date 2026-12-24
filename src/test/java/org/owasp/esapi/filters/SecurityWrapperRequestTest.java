@@ -14,38 +14,41 @@
 
 package org.owasp.esapi.filters;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.owasp.esapi.PropNames.DISABLE_INTRUSION_DETECTION;
 
+import java.lang.reflect.Method;
+
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestName;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.Logger;
 import org.owasp.esapi.SecurityConfiguration;
 import org.owasp.esapi.Validator;
 import org.owasp.esapi.errors.ValidationException;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 
 /**
  * Unit tests for {@link SecurityWrapperRequest}.
@@ -56,8 +59,8 @@ import org.powermock.modules.junit4.PowerMockRunner;
  * This may affect some test environments, mostly IDE's. It is not expected that this impacts the Maven build, as
  * surefire plugin isolates JVM's for tests during that phase.
  */
-@RunWith(PowerMockRunner.class)
-@PrepareForTest(ESAPI.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+@ExtendWith(MockitoExtension.class)
 public class SecurityWrapperRequestTest {
     protected static final String ESAPI_VALIDATOR_GETTER_METHOD_NAME = "validator";
     protected static final String ESAPI_GET_LOGGER_METHOD_NAME = "getLogger";
@@ -76,9 +79,6 @@ public class SecurityWrapperRequestTest {
     private static final String COOKIE_DOMAIN_TYPE_KEY = "HTTPHeaderValue";
     private static final String COOKIE_PATH_TYPE_KEY = "HTTPHeaderValue";
 
-    @Rule
-    public TestName testName = new TestName();
-
     @Mock
     private HttpServletRequest mockRequest;
     @Mock
@@ -94,26 +94,36 @@ public class SecurityWrapperRequestTest {
     private String testValueCanonical;
     private String testValidatorType;
     private int testMaximumLength;
+    private String currentTestName;
+    private MockedStatic<ESAPI> mockedESAPI;
 
-    @Before
-    public void setup() throws Exception {
-        PowerMockito.mockStatic(ESAPI.class);
-        PowerMockito.when(ESAPI.class, ESAPI_VALIDATOR_GETTER_METHOD_NAME).thenReturn(mockValidator);
-        PowerMockito.when(ESAPI.class, ESAPI_GET_LOGGER_METHOD_NAME, "SecurityWrapperRequest").thenReturn(mockLogger);
-        PowerMockito.when(ESAPI.class, ESAPY_SECURITY_CONFIGURATION_GETTER_METHOD_NAME).thenReturn(mockSecConfig);
-        //Is intrusion detection disabled?  A:  Yes, it is off.
-        //This logic is confusing:  True, the value is False...
-        Mockito.when( mockSecConfig.getBooleanProp( DISABLE_INTRUSION_DETECTION ) ).thenReturn(true);
+    @BeforeEach
+    public void setup(TestInfo testInfo) throws Exception {
+        currentTestName = testInfo.getTestMethod().map(Method::getName).orElse("unknown");
+        mockedESAPI = Mockito.mockStatic(ESAPI.class);
 
-        testQueryValue = testName.getMethodName() + "_query_value";
+        mockedESAPI.when(ESAPI::validator).thenReturn(mockValidator);
+        mockedESAPI.when(() -> ESAPI.getLogger("SecurityWrapperRequest"))
+                .thenReturn(mockLogger);
+        mockedESAPI.when(ESAPI::securityConfiguration).thenReturn(mockSecConfig);
 
-        testParameterName = testName.getMethodName() + "_parameter_name";
-        testParameterValue = testName.getMethodName() + "_parameter_value";
-        testValueCanonical = testName.getMethodName() + "_value_canonical";
-        testValidatorType = testName.getMethodName() + "_validator_type";
-        testMaximumLength = testName.getMethodName().length();
+        Mockito.when(mockSecConfig.getBooleanProp(DISABLE_INTRUSION_DETECTION))
+                .thenReturn(true);
+
+        testQueryValue = currentTestName + "_query_value";
+
+        testParameterName = currentTestName + "_parameter_name";
+        testParameterValue = currentTestName + "_parameter_value";
+        testValueCanonical = currentTestName + "_value_canonical";
+        testValidatorType = currentTestName + "_validator_type";
+        testMaximumLength = currentTestName.length();
     }
 
+    
+    @AfterEach
+    public void tearDown() {
+        mockedESAPI.close();
+    }
     /**
      * Workflow test for happy-path getQueryString. Asserts delegation calls and parameters to delegate
      * behaviors.
@@ -123,10 +133,10 @@ public class SecurityWrapperRequestTest {
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(testValueCanonical);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_QUERY_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_QUERY_STRING_LENGTH_KEY_NAME)).thenReturn(
             SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getQueryString()).thenReturn(testQueryValue);
+        Mockito.when(mockRequest.getQueryString()).thenReturn(testQueryValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getQueryString();
@@ -148,16 +158,15 @@ public class SecurityWrapperRequestTest {
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputThrows();
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_QUERY_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_QUERY_STRING_LENGTH_KEY_NAME)).thenReturn(
             SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getQueryString()).thenReturn(testQueryValue);
+        Mockito.when(mockRequest.getQueryString()).thenReturn(testQueryValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getQueryString();
 
-        assertTrue("SecurityWrapperRequest should return an empty String when an exception occurs in validation", rval
-            .isEmpty());
+        assertTrue(rval.isEmpty(), "SecurityWrapperRequest should return an empty String when an exception occurs in validation");
 
         validatorTester.verify(testQueryValue, QUERY_STRING_CANONCALIZE_TYPE_KEY, SECURITY_CONFIGURATION_TEST_LENGTH, true);
 
@@ -169,10 +178,10 @@ public class SecurityWrapperRequestTest {
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(testValueCanonical);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName);
@@ -183,15 +192,14 @@ public class SecurityWrapperRequestTest {
         verify(mockSecConfig, times(1)).getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBoolean() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(testValueCanonical);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false);
@@ -202,13 +210,12 @@ public class SecurityWrapperRequestTest {
         verify(mockSecConfig, times(1)).getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanInt() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(testValueCanonical);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false, testMaximumLength);
@@ -218,14 +225,13 @@ public class SecurityWrapperRequestTest {
 
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanIntString() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(testValueCanonical);
 
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false, testMaximumLength, testValidatorType);
@@ -235,17 +241,15 @@ public class SecurityWrapperRequestTest {
 
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
-
     @Test
     public void testGetParameterStringNullEvalPassthrough() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(null);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName);
@@ -256,16 +260,15 @@ public class SecurityWrapperRequestTest {
         verify(mockSecConfig, times(1)).getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanNullEvalPassthrough() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(null);
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false);
@@ -276,13 +279,12 @@ public class SecurityWrapperRequestTest {
         verify(mockSecConfig, times(1)).getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanIntNullEvalPassthrough() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(null);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false, testMaximumLength);
@@ -292,13 +294,12 @@ public class SecurityWrapperRequestTest {
 
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanIntStringNullEvalPassthrough() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputReturns(null);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false, testMaximumLength, testValidatorType);
@@ -307,16 +308,15 @@ public class SecurityWrapperRequestTest {
 
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringNullOnException() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputThrows();
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName);
@@ -327,18 +327,15 @@ public class SecurityWrapperRequestTest {
         verify(mockSecConfig, times(1)).getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
-
-
     @Test
     public void testGetParameterStringBooleanNullOnException() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputThrows();
 
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false);
@@ -349,13 +346,12 @@ public class SecurityWrapperRequestTest {
         verify(mockSecConfig, times(1)).getIntProp(SECURITY_CONFIGURATION_PARAMETER_STRING_LENGTH_KEY_NAME);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanIntNullOnException() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputThrows();
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false, testMaximumLength);
@@ -364,13 +360,12 @@ public class SecurityWrapperRequestTest {
         validatorTester.verify(testParameterValue, PARAMETER_STRING_CANONCALIZE_TYPE_KEY, testMaximumLength, false);
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetParameterStringBooleanIntStringNullOnException() throws Exception{
         ValidatorTestContainer validatorTester = new ValidatorTestContainer(mockValidator);
         validatorTester.getValidInputThrows();
 
-        PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
+        Mockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         String rval = request.getParameter(testParameterName, false, testMaximumLength, testValidatorType);
@@ -380,26 +375,25 @@ public class SecurityWrapperRequestTest {
 
         verify(mockRequest, times(1)).getParameter(testParameterName);
     }
-
     @Test
     public void testGetCookie() throws Exception {
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
-        PowerMockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
+        Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getDomain()),eq(COOKIE_DOMAIN_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getDomain());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getPath()), eq(COOKIE_PATH_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getPath());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getDomain()),eq(COOKIE_DOMAIN_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getDomain());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getPath()), eq(COOKIE_PATH_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getPath());
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         Cookie[] cookies = request.getCookies();
@@ -418,23 +412,22 @@ public class SecurityWrapperRequestTest {
         Mockito.verify(mockValidator, times(1)).getValidInput(anyString(), ArgumentMatchers.eq(ck1.getDomain()), ArgumentMatchers.eq(COOKIE_DOMAIN_TYPE_KEY), ArgumentMatchers.eq(SECURITY_CONFIGURATION_TEST_LENGTH), ArgumentMatchers.eq(false));
         Mockito.verify(mockValidator, times(1)).getValidInput(anyString(), ArgumentMatchers.eq(ck1.getPath()), ArgumentMatchers.eq(COOKIE_PATH_TYPE_KEY), ArgumentMatchers.eq(SECURITY_CONFIGURATION_TEST_LENGTH), ArgumentMatchers.eq(false));
     }
-
     @Test
     public void testGetCookieNullDomainPath() throws Exception {
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
         //Domain and Path are left null
 
         Cookie[] stubCookies = new Cookie[] {ck1};
-        PowerMockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
+        Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         Cookie[] cookies = request.getCookies();
@@ -454,34 +447,29 @@ public class SecurityWrapperRequestTest {
         Mockito.verify(mockValidator, times(0)).getValidInput(anyString(), ArgumentMatchers.eq(ck1.getDomain()), ArgumentMatchers.eq(COOKIE_DOMAIN_TYPE_KEY), ArgumentMatchers.eq(SECURITY_CONFIGURATION_TEST_LENGTH), ArgumentMatchers.eq(false));
         Mockito.verify(mockValidator, times(0)).getValidInput(anyString(), ArgumentMatchers.eq(ck1.getPath()), ArgumentMatchers.eq(COOKIE_PATH_TYPE_KEY), ArgumentMatchers.eq(SECURITY_CONFIGURATION_TEST_LENGTH), ArgumentMatchers.eq(false));
     }
-
     @Test
     public void testGetCookieNullRequestCookies() {
-                  PowerMockito.when(mockRequest.getParameter(testParameterName)).thenReturn(testParameterValue);
-          PowerMockito.when(mockRequest.getCookies()).thenReturn(null);
+          Mockito.when(mockRequest.getCookies()).thenReturn(null);
           SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
           Cookie[] cookies = request.getCookies();
           assertEquals(0, cookies.length);
     }
-
     @Test
     public void testGetCookieSkipOnBadName() throws Exception {
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
-                SECURITY_CONFIGURATION_TEST_LENGTH);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
-        PowerMockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
+        Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenAnswer(exceptionAnswer);
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenAnswer(exceptionAnswer);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         Cookie[] cookies = request.getCookies();
@@ -495,26 +483,24 @@ public class SecurityWrapperRequestTest {
 
         //I would have liked to verify the logging occurred, but it's giving me trouble at this time.
     }
-
     @Test
     public void testGetCookieSkipOnBadValue() throws Exception {
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
-        PowerMockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
+        Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getName());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenAnswer(exceptionAnswer);
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenAnswer(exceptionAnswer);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         Cookie[] cookies = request.getCookies();
@@ -528,27 +514,26 @@ public class SecurityWrapperRequestTest {
 
         //I would have liked to verify the logging occurred, but it's giving me trouble at this time.
     }
-
     @Test
     public void testGetCookieSkipOnBadDomain() throws Exception {
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
-        PowerMockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
+        Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
-       PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
-       PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getDomain()),eq(COOKIE_DOMAIN_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenAnswer(exceptionAnswer);
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
+       Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
+       Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getDomain()),eq(COOKIE_DOMAIN_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenAnswer(exceptionAnswer);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         Cookie[] cookies = request.getCookies();
@@ -562,29 +547,27 @@ public class SecurityWrapperRequestTest {
 
         //I would have liked to verify the logging occurred, but it's giving me trouble at this time.
     }
-
-
     @Test
     public void testGetCookieSkipOnBadPath() throws Exception {
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_NAME_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
-        PowerMockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
+        Mockito.when(mockSecConfig.getIntProp(SECURITY_CONFIGURATION_HEADER_VALUE_LENGTH_KEY_NAME)).thenReturn(
                 SECURITY_CONFIGURATION_TEST_LENGTH);
 
         Answer<String> exceptionAnswer = new ValidatorTestContainer(mockValidator).throwException();
 
-        Cookie ck1 = new Cookie(testName.getMethodName(), testName.getMethodName()+ "-VALUE");
+        Cookie ck1 = new Cookie(currentTestName, currentTestName+ "-VALUE");
         ck1.setMaxAge(999);
-        ck1.setDomain(testName.getMethodName() + "-DOMAIN");
-        ck1.setPath(testName.getMethodName() + "-URI");
+        ck1.setDomain(currentTestName + "-DOMAIN");
+        ck1.setPath(currentTestName + "-URI");
 
         Cookie[] stubCookies = new Cookie[] {ck1};
-        PowerMockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
+        Mockito.when(mockRequest.getCookies()).thenReturn(stubCookies);
 
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getDomain()),eq(COOKIE_DOMAIN_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getDomain());
-        PowerMockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getPath()), eq(COOKIE_PATH_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenAnswer(exceptionAnswer);
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getName()), eq(COOKIE_NAME_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getName());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getValue()),eq(COOKIE_VALUE_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(true))).thenReturn(ck1.getValue());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getDomain()),eq(COOKIE_DOMAIN_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenReturn(ck1.getDomain());
+        Mockito.when(mockValidator.getValidInput(anyString(), eq(ck1.getPath()), eq(COOKIE_PATH_TYPE_KEY), eq(SECURITY_CONFIGURATION_TEST_LENGTH), eq(false))).thenAnswer(exceptionAnswer);
 
         SecurityWrapperRequest request = new SecurityWrapperRequest(mockRequest);
         Cookie[] cookies = request.getCookies();
@@ -647,7 +630,7 @@ public class SecurityWrapperRequestTest {
             Integer length = lengthCapture.capture();
             Boolean allowNull = allowNullCapture.capture();
 
-            PowerMockito.when(validator.getValidInput(context, input, type, length, allowNull)).thenAnswer(answer);
+            Mockito.when(validator.getValidInput(context, input, type, length, allowNull)).thenAnswer(answer);
         }
 
         public void verify(String input, String type, int maxLen, boolean allowNull) throws Exception {

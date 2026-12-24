@@ -15,16 +15,21 @@
  */
 package org.owasp.esapi.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
 
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
@@ -33,15 +38,12 @@ import java.util.concurrent.TimeUnit;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import org.hamcrest.core.IsEqual;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ErrorCollector;
-import org.junit.rules.TestName;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.function.Executable;
 import org.owasp.esapi.Authenticator;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.EncoderConstants;
@@ -58,6 +60,7 @@ import org.owasp.esapi.http.MockHttpServletResponse;
  *
  * @author Jeff Williams (jeff.williams@aspectsecurity.com)
  */
+@Timeout(value = 5, unit = TimeUnit.MINUTES)
 public class AuthenticatorTest {
     private static Authenticator instance;
     /**
@@ -65,27 +68,20 @@ public class AuthenticatorTest {
      * This is done to prevent tests corrupting each others states since all will be executed on a limited set of Threads within the JVM.
      */
     private static Semaphore threadIsolation = new Semaphore(1, true);
-
-    @Rule
-    public ErrorCollector collector = new ErrorCollector();
-    @Rule
-    public Timeout testTimout = new Timeout(5, TimeUnit.MINUTES);
-    @Rule
-    public TestName name = new TestName();
-
-    @BeforeClass
+    
+    @BeforeAll
     public static void setUpStatic() {
         instance = ESAPI.authenticator();
     }
 
-    @Before
+    @BeforeEach
     public void setup() throws InterruptedException {
         while (!threadIsolation.tryAcquire(500, TimeUnit.MILLISECONDS)) {
             //Spurious Interrupt Guard
         }
     }
 
-    @After
+    @AfterEach
     public void cleanup() {
         try {
             instance.logout();
@@ -102,6 +98,22 @@ public class AuthenticatorTest {
         }
     }
 
+    /**
+     * Utility function used to print all exceptions from failures in separate threads    
+     * @param throwables
+     */
+    void checkAllExceptions(List<Throwable> throwables) {
+        if (throwables == null || throwables.isEmpty()) {
+            return;
+        }
+        // Map the list of Throwables to an array of JUnit 5 Executables
+        Executable[] assertions = throwables.stream()
+            .map(t -> (Executable) () -> fail("Failure captured from test Thread implementation", t))
+            .toArray(Executable[]::new);
+
+        // Execute all of them together
+        assertAll(assertions);
+    }
 
     /**
      * Test of createAccount method, of class org.owasp.esapi.Authenticator.
@@ -110,7 +122,8 @@ public class AuthenticatorTest {
      *             the authentication exception
      * @throws EncryptionException
      */
-    @Test public void testCreateUser() throws AuthenticationException, EncryptionException {
+    @Test
+    public void testCreateUser() throws AuthenticationException, EncryptionException {
         System.out.println("createUser");
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         String password = instance.generateStrongPassword();
@@ -162,7 +175,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testGenerateStrongPassword() throws AuthenticationException {
+    @Test
+    public void testGenerateStrongPassword() throws AuthenticationException {
         System.out.println("generateStrongPassword");
         String oldPassword = "iiiiiiiiii";  // i is not allowed in passwords - this prevents failures from containing pieces of old password
         String newPassword = null;
@@ -174,7 +188,7 @@ public class AuthenticatorTest {
                 instance.verifyPasswordStrength(oldPassword, newPassword, user);
             } catch( AuthenticationException e ) {
                 System.out.println( "  FAILED >> " + newPassword + " : " + e.getLogMessage());
-                fail();
+                fail("Failed generating password");
             }
         }
         try {
@@ -191,7 +205,8 @@ public class AuthenticatorTest {
      *
      * @throws Exception
      */
-    @Test public void testGetCurrentUser() throws Exception {
+    @Test
+    public void testGetCurrentUser() throws Exception {
         System.out.println("getCurrentUser");
         String username1 = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         String username2 = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -206,7 +221,7 @@ public class AuthenticatorTest {
         assertEquals( currentUser, user1 );
         instance.setCurrentUser( user2 );
         assertFalse( currentUser.getAccountName().equals( user2.getAccountName() ) );
-
+        final List<Throwable> threadErrs = new ArrayList<>();
         Runnable echo = new Runnable() {
             public void run() {
                 User a = null;
@@ -221,11 +236,14 @@ public class AuthenticatorTest {
                     a = instance.createUser(accountName, password, password);
                     instance.setCurrentUser(a);
                 } catch (AuthenticationException e) {
-                    //Use ErrorCollector to fail test.
-                    collector.addError(e);
+                    threadErrs.add(e);
                 }
                 User b = instance.getCurrentUser();
-                collector.checkThat("Logged in user should equal original user", a.equals(b), new IsEqual<Boolean>(Boolean.TRUE));
+                try {
+                    assertEquals(a, b,"Logged in user should equal original user");
+                } catch (Throwable th) {
+                    threadErrs.add(th);
+                }
             }
         };
         ThreadGroup tg = new ThreadGroup("test");
@@ -235,6 +253,8 @@ public class AuthenticatorTest {
         while (tg.activeCount() > 0 ) {
             Thread.sleep(100);
         }
+        checkAllExceptions(threadErrs);
+        
     }
 
     /**
@@ -243,7 +263,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testGetUser() throws AuthenticationException {
+    @Test
+    public void testGetUser() throws AuthenticationException {
         System.out.println("getUser");
         String password = instance.generateStrongPassword();
         String accountName=ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -256,7 +277,8 @@ public class AuthenticatorTest {
      *
      * @throws org.owasp.esapi.errors.AuthenticationException
      */
-    @Test public void testGetUserFromRememberToken() throws AuthenticationException {
+    @Test
+    public void testGetUserFromRememberToken() throws AuthenticationException {
         System.out.println("getUserFromRememberToken");
         String password = instance.generateStrongPassword();
         String accountName=ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -294,7 +316,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testGetUserFromSession() throws AuthenticationException {
+    @Test
+    public void testGetUserFromSession() throws AuthenticationException {
         System.out.println("getUserFromSession");
         assumeTrue(instance instanceof FileBasedAuthenticator);
         String accountName=ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -317,7 +340,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testGetUserNames() throws AuthenticationException {
+    @Test
+    public void testGetUserNames() throws AuthenticationException {
         System.out.println("getUserNames");
         String password = instance.generateStrongPassword();
         String[] testnames = new String[10];
@@ -338,7 +362,8 @@ public class AuthenticatorTest {
      *
      * @throws EncryptionException
      */
-    @Test public void testHashPassword() throws EncryptionException {
+    @Test
+    public void testHashPassword() throws EncryptionException {
         System.out.println("hashPassword");
         String username = "Jeff";
         String password = "test";
@@ -353,7 +378,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testLogin() throws AuthenticationException {
+    @Test
+    public void testLogin() throws AuthenticationException {
         System.out.println("login");
         String username = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         String password = instance.generateStrongPassword();
@@ -375,7 +401,8 @@ public class AuthenticatorTest {
      * @throws Exception
      *             the exception
      */
-    @Test public void testRemoveUser() throws Exception {
+    @Test
+    public void testRemoveUser() throws Exception {
         System.out.println("removeUser");
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         String password = instance.generateStrongPassword();
@@ -391,7 +418,8 @@ public class AuthenticatorTest {
      * @throws Exception
      *             the exception
      */
-    @Test public void testSaveUsers() throws Exception {
+    @Test
+    public void testSaveUsers() throws Exception {
         System.out.println("saveUsers");
         assumeTrue(instance instanceof FileBasedAuthenticator);
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -411,7 +439,8 @@ public class AuthenticatorTest {
      *             the authentication exception
      * @throws InterruptedException Thrown if test is interrupted while awaiting completion of child threads.
      */
-    @Test public void testSetCurrentUser() throws AuthenticationException, InterruptedException {
+    @Test
+    public void testSetCurrentUser() throws AuthenticationException, InterruptedException {
         System.out.println("setCurrentUser");
         String user1 = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_UPPERS);
         String user2 = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_UPPERS);
@@ -427,6 +456,7 @@ public class AuthenticatorTest {
         instance.setCurrentUser( userTwo );
         assertFalse( currentUser.getAccountName().equals( userTwo.getAccountName() ) );
         final CountDownLatch latch = new CountDownLatch(10);
+        final List<Throwable> threadErrs = new ArrayList<>();
         Runnable echo = new Runnable() {
             public void run() {
                 User u=null;
@@ -440,7 +470,7 @@ public class AuthenticatorTest {
                     //If the user isn't removed every subsequent execution will fail because we cannot create a duplicate user of the same name!
                     instance.removeUser( u.getAccountName() );
                 } catch (AuthenticationException e) {
-                    collector.addError(e);
+                    threadErrs.add(e);
                 } finally {
                     latch.countDown();
                 }
@@ -452,6 +482,7 @@ public class AuthenticatorTest {
         while(!latch.await(500, TimeUnit.MILLISECONDS)) {
             //Spurious Interrupt Guard.
         }
+        checkAllExceptions(threadErrs);
     }
 
 
@@ -462,7 +493,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testSetCurrentUserWithRequest() throws AuthenticationException {
+    @Test
+    public void testSetCurrentUserWithRequest() throws AuthenticationException {
         instance.logout();  // in case anyone is logged in
         String password = instance.generateStrongPassword();
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -486,7 +518,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testSetCurrentUserWithRequestDisabledAccount() throws AuthenticationException {
+    @Test
+    public void testSetCurrentUserWithRequestDisabledAccount() throws AuthenticationException {
         instance.logout();  // in case anyone is logged in
         String password = instance.generateStrongPassword();
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -512,7 +545,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testSetCurrentUserWithRequestLockedAccount() throws AuthenticationException {
+    @Test
+    public void testSetCurrentUserWithRequestLockedAccount() throws AuthenticationException {
         instance.logout();  // in case anyone is logged in
         String password = instance.generateStrongPassword();
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -537,7 +571,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testSetCurrentUserWithRequestExpiredAccount() throws AuthenticationException {
+    @Test
+    public void testSetCurrentUserWithRequestExpiredAccount() throws AuthenticationException {
         instance.logout();  // in case anyone is logged in
         String password = instance.generateStrongPassword();
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
@@ -569,7 +604,8 @@ public class AuthenticatorTest {
      * @throws AuthenticationException
      *             the authentication exception
      */
-    @Test public void testValidatePasswordStrength() throws AuthenticationException {
+    @Test
+    public void testValidatePasswordStrength() throws AuthenticationException {
         System.out.println("validatePasswordStrength");
 
         String username = "FictionalEsapiUser";
@@ -654,7 +690,8 @@ public class AuthenticatorTest {
      * @throws Exception
      *             the exception
      */
-    @Test public void testExists() throws Exception {
+    @Test
+    public void testExists() throws Exception {
         System.out.println("exists");
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         String password = instance.generateStrongPassword();
@@ -668,7 +705,8 @@ public class AuthenticatorTest {
      * Test of main method, of class org.owasp.esapi.Authenticator.
      * @throws Exception
      */
-    @Test public void testMain() throws Exception {
+    @Test
+    public void testMain() throws Exception {
         System.out.println("Authenticator Main");
         String accountName = ESAPI.randomizer().getRandomString(8, EncoderConstants.CHAR_ALPHANUMERICS);
         String password = instance.generateStrongPassword();

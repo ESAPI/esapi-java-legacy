@@ -19,17 +19,13 @@ import java.net.URL;
 
 import javax.servlet.http.HttpServletResponse;
 
-import junit.framework.TestSuite;
-
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.http.MockHttpServletRequest;
 import org.owasp.esapi.http.MockHttpServletResponse;
 
 public class GoodRequestTest extends WAFTestCase {
 
-    public static TestSuite suite() {
-        return new TestSuite(GoodRequestTest.class);
-    }
-
+    @Test
     public void testGoodRequest() throws Exception {
         // should pass
         url = new URL( "http://www.example.com/index.jsp" );

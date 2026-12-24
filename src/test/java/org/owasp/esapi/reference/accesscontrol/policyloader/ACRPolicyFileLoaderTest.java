@@ -1,12 +1,13 @@
 package org.owasp.esapi.reference.accesscontrol.policyloader;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.AccessController;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.errors.AccessControlException;
@@ -18,11 +19,10 @@ public class ACRPolicyFileLoaderTest {
 
     protected AccessController accessController;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         accessController = ESAPI.accessController();
     }
-
     @Test
     public void testSetup() throws AccessControlException {
         /**
@@ -31,40 +31,34 @@ public class ACRPolicyFileLoaderTest {
         ACRPolicyFileLoader policyDescriptor = new ACRPolicyFileLoader();
         PolicyDTO policyDTO = policyDescriptor.load();
         Map accessControlRules = policyDTO.getAccessControlRules();
-        assertTrue("Some AccessControlRules are loaded", !accessControlRules
-                .isEmpty());
-        assertTrue("Access Control Map Contains AlwaysTrue", accessControlRules
-                .containsKey("AlwaysTrue"));
-        assertTrue("Access Control Map Contains AlwaysFalse",
-                accessControlRules.containsKey("AlwaysFalse"));
-        assertTrue("Access Control Map Contains EchoRuntimeParameter",
-                accessControlRules.containsKey("EchoRuntimeParameter"));
-        assertTrue("Access Control Map Contains EchoPolicyParameter",
-                accessControlRules.containsKey("EchoPolicyParameter"));
+        assertTrue(!accessControlRules
+                .isEmpty(), "Some AccessControlRules are loaded");
+        assertTrue(accessControlRules
+                .containsKey("AlwaysTrue"), "Access Control Map Contains AlwaysTrue");
+        assertTrue(accessControlRules.containsKey("AlwaysFalse"), "Access Control Map Contains AlwaysFalse");
+        assertTrue(accessControlRules.containsKey("EchoRuntimeParameter"), "Access Control Map Contains EchoRuntimeParameter");
+        assertTrue(accessControlRules.containsKey("EchoPolicyParameter"), "Access Control Map Contains EchoPolicyParameter");
     }
 
     @Test
     public void isAuthorizedEchoPolicyParameter() {
-        assertEquals("EchoPolicyParameter", accessController
-                .isAuthorized("EchoPolicyParameter", null), true);
-        assertEquals("EchoRuntimeParameterClassCastException", accessController
-                .isAuthorized("EchoRuntimeParameterClassCastException", null),
-                false);
+        assertEquals(accessController
+                .isAuthorized("EchoPolicyParameter", null), true, "EchoPolicyParameter");
+        assertEquals(accessController
+                .isAuthorized("EchoRuntimeParameterClassCastException", null), false, "EchoRuntimeParameterClassCastException");
         // Policy parameter value null, empty or missing. (TODO add more fail
         // state tests
-        // assertEquals("EchoRuntimeParameterValueNull",
-        // accessController.isAuthorized("EchoRuntimeParameterValueNull", null),
-        // false);
-        // assertEquals("EchoRuntimeParameterValueEmpty",
-        // accessController.isAuthorized("EchoRuntimeParameterValueEmpty",
-        // null), false);
-        // assertEquals("EchoRuntimeParameterValueMissing",
-        // accessController.isAuthorized("EchoRuntimeParameterValueMissing",
-        // null), false);
+        // assertEquals(// accessController.isAuthorized("EchoRuntimeParameterValueNull", null), // false, "EchoRuntimeParameterValueNull");
+        // assertEquals(// accessController.isAuthorized("EchoRuntimeParameterValueEmpty",
+        // null), false, "EchoRuntimeParameterValueEmpty");
+        // assertEquals(// accessController.isAuthorized("EchoRuntimeParameterValueMissing",
+        // null), false, "EchoRuntimeParameterValueMissing");
     }
 
-    @Test(expected = AccessControlException.class)
+    @Test
     public void enforceAuthorizationRuleNotFoundNullKey() throws AccessControlException {
-        accessController.assertAuthorized(null, null);
+        assertThrows (AccessControlException.class, () -> {
+            accessController.assertAuthorized(null, null);
+        });
     }
 }

@@ -15,17 +15,17 @@
 
 package org.owasp.esapi.logging.java;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestName;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.mockito.Mockito;
 import org.owasp.esapi.Logger;
 
 public class JavaLoggerTest {
-    @Rule
-    public TestName testName = new TestName();
 
     private static final String MSG = JavaLoggerTest.class.getSimpleName();
 
@@ -35,49 +35,46 @@ public class JavaLoggerTest {
     private Throwable testEx = new Throwable(MSG + "_Exception");
     private Logger testLogger;
 
-    @Before
-    public void setup() {
-        java.util.logging.Logger wrappedLogger = java.util.logging.Logger.getLogger(testName.getMethodName());
+    @BeforeEach
+    public void setup(TestInfo testInfo) {
+        java.util.logging.Logger wrappedLogger = java.util.logging.Logger.getLogger(testInfo.getDisplayName());
         javaLogSpy = Mockito.spy(wrappedLogger);
         testLogger = new JavaLogger(javaLogSpy, mockBridge, Logger.ALL);
     }
-
     @Test
     public void testLevelEnablement() {
         testLogger.setLevel(Logger.INFO);
 
-        Assert.assertTrue(testLogger.isFatalEnabled());
-        Assert.assertTrue(testLogger.isErrorEnabled());
-        Assert.assertTrue(testLogger.isWarningEnabled());
-        Assert.assertTrue(testLogger.isInfoEnabled());
-        Assert.assertFalse(testLogger.isDebugEnabled());
-        Assert.assertFalse(testLogger.isTraceEnabled());
+        assertTrue(testLogger.isFatalEnabled());
+        assertTrue(testLogger.isErrorEnabled());
+        assertTrue(testLogger.isWarningEnabled());
+        assertTrue(testLogger.isInfoEnabled());
+        assertFalse(testLogger.isDebugEnabled());
+        assertFalse(testLogger.isTraceEnabled());
 
-        Assert.assertEquals(Logger.INFO, testLogger.getESAPILevel());
+        assertEquals(Logger.INFO, testLogger.getESAPILevel());
     }
-
     @Test
     public void testAllLevelEnablement() {
         testLogger.setLevel(Logger.ALL);
 
-        Assert.assertTrue(testLogger.isFatalEnabled());
-        Assert.assertTrue(testLogger.isErrorEnabled());
-        Assert.assertTrue(testLogger.isWarningEnabled());
-        Assert.assertTrue(testLogger.isInfoEnabled());
-        Assert.assertTrue(testLogger.isDebugEnabled());
-        Assert.assertTrue(testLogger.isTraceEnabled());
+        assertTrue(testLogger.isFatalEnabled());
+        assertTrue(testLogger.isErrorEnabled());
+        assertTrue(testLogger.isWarningEnabled());
+        assertTrue(testLogger.isInfoEnabled());
+        assertTrue(testLogger.isDebugEnabled());
+        assertTrue(testLogger.isTraceEnabled());
     }
-
     @Test
     public void testOffLevelEnablement() {
         testLogger.setLevel(Logger.OFF);
 
-        Assert.assertFalse(testLogger.isFatalEnabled());
-        Assert.assertFalse(testLogger.isErrorEnabled());
-        Assert.assertFalse(testLogger.isWarningEnabled());
-        Assert.assertFalse(testLogger.isInfoEnabled());
-        Assert.assertFalse(testLogger.isDebugEnabled());
-        Assert.assertFalse(testLogger.isTraceEnabled());
+        assertFalse(testLogger.isFatalEnabled());
+        assertFalse(testLogger.isErrorEnabled());
+        assertFalse(testLogger.isWarningEnabled());
+        assertFalse(testLogger.isInfoEnabled());
+        assertFalse(testLogger.isDebugEnabled());
+        assertFalse(testLogger.isTraceEnabled());
     }
     @Test
     public void testFatalWithMessage() {
@@ -93,7 +90,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.FATAL, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testFatalWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);
@@ -109,7 +105,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(0)).log(javaLogSpy, Logger.FATAL, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testErrorWithMessage() {
         testLogger.error(Logger.EVENT_UNSPECIFIED, MSG);
@@ -124,7 +119,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.ERROR, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testErrorWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);
@@ -140,7 +134,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(0)).log(javaLogSpy, Logger.ERROR, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testWarnWithMessage() {
         testLogger.warning(Logger.EVENT_UNSPECIFIED, MSG);
@@ -155,7 +148,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.WARNING, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testWarnWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);
@@ -171,7 +163,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(0)).log(javaLogSpy, Logger.WARNING, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testInfoWithMessage() {
         testLogger.info(Logger.EVENT_UNSPECIFIED, MSG);
@@ -186,7 +177,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.INFO, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testInfoWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);
@@ -216,7 +206,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.DEBUG, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testDebugWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);
@@ -232,7 +221,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(0)).log(javaLogSpy, Logger.DEBUG, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testTraceWithMessage() {
         testLogger.trace(Logger.EVENT_UNSPECIFIED, MSG);
@@ -247,7 +235,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.TRACE, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testTraceWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);
@@ -263,7 +250,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(0)).log(javaLogSpy, Logger.TRACE, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testAlwaysWithMessage() {
         testLogger.always(Logger.EVENT_UNSPECIFIED, MSG);
@@ -278,7 +264,6 @@ public class JavaLoggerTest {
         Mockito.verify(mockBridge, Mockito.times(1)).log(javaLogSpy, Logger.ALL, Logger.EVENT_UNSPECIFIED, MSG, testEx);
         Mockito.verifyNoMoreInteractions(mockBridge, javaLogSpy);
     }
-
     @Test
     public void testAlwaysWithMessageDisabled() {
         testLogger.setLevel(Logger.OFF);

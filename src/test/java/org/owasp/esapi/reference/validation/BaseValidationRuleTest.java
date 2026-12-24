@@ -15,11 +15,11 @@
  */
 package org.owasp.esapi.reference.validation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -31,12 +31,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.hamcrest.Matcher;
-import org.hamcrest.core.Is;
-import org.junit.Ignore;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.Encoder;
 import org.owasp.esapi.ValidationErrorList;
 import org.owasp.esapi.errors.ValidationException;
@@ -45,9 +40,7 @@ public class BaseValidationRuleTest {
     /**Static Test Data.*/
     private static final String STR_VAL="";
     private static final String EX_MSG="Expected Failure Message from " + BaseValidationRuleTest.class.getSimpleName();
-    @Rule
-    public ExpectedException exEx = ExpectedException.none();
-
+   
     private ValidationException testValidationEx = new ValidationException(EX_MSG, EX_MSG);
 
     private BaseValidationRule uit = mock(BaseValidationRule.class, CALLS_REAL_METHODS);
@@ -60,7 +53,6 @@ public class BaseValidationRuleTest {
                 );
         assertNull(rule.getTypeName());
     }
-
     @Test
     public void testCtrNullEncoder() {
         String typename = "typename";
@@ -72,7 +64,6 @@ public class BaseValidationRuleTest {
         assertEquals(typename, rule.getTypeName());
         assertNull(rule.getEncoder());
     }
-
     @Test
     public void testCtrNullTypenameNullEncoder() {
         String typename = null;
@@ -84,7 +75,6 @@ public class BaseValidationRuleTest {
         assertNull(rule.getTypeName());
         assertNull(rule.getEncoder());
     }
-
     @Test
     public void testCtr2ArgHappyPath() {
         String typename = "typename";
@@ -96,7 +86,6 @@ public class BaseValidationRuleTest {
         assertEquals(typename, rule.getTypeName());
         assertEquals(encoder, rule.getEncoder());
     }
-
     @Test
     public void testCtr1ArgHappyPath() {
         String typename = "typename";
@@ -105,32 +94,27 @@ public class BaseValidationRuleTest {
                 .defaultAnswer(CALLS_REAL_METHODS)
                 );
     }
-
     @Test
     public void testSetTypeNameNull() {
         uit.setTypeName(null);
         assertNull(uit.getTypeName());
     }
-
     @Test
     public void testSetTypeName() {
         uit.setTypeName(STR_VAL);
         assertEquals(STR_VAL, uit.getTypeName());
     }
-
     @Test
     public void testSetEncoderNull() {
         uit.setEncoder(null);
         assertNull(uit.getEncoder());
     }
-
     @Test
     public void testSetEncoder() {
         Encoder mockEnc = mock(Encoder.class);
         uit.setEncoder(mockEnc);
         assertEquals(mockEnc, uit.getEncoder());
     }
-
     @Test
     public void testSetAllowNull() {
         uit.setAllowNull(true);
@@ -138,7 +122,6 @@ public class BaseValidationRuleTest {
         uit.setAllowNull(false);
         assertFalse(uit.isAllowNull());
     }
-
     @Test
     public void testAssertValidCallsGetValid() throws ValidationException {
         when(uit.getValid(STR_VAL, STR_VAL)).thenReturn(this);
@@ -151,12 +134,12 @@ public class BaseValidationRuleTest {
          * Verifies assertValid throws ValidationException on invalid input
          * Validates fix for Google issue #195
          */
-        Matcher<ValidationException> validationExMatch = Is.is(testValidationEx);
-        exEx.expect(validationExMatch);
         when(uit.getValid(STR_VAL, STR_VAL)).thenThrow(testValidationEx);
-        uit.assertValid(STR_VAL, STR_VAL);
+        ValidationException exEx = assertThrows(ValidationException.class, () -> {
+            uit.assertValid(STR_VAL, STR_VAL);
+        });
+        assertEquals(testValidationEx, exEx);
     }
-
     @Test
     public void testGetValidErrorListCallsGetValid() throws ValidationException {
         ValidationErrorList vel = new ValidationErrorList();
@@ -165,7 +148,6 @@ public class BaseValidationRuleTest {
         assertEquals(this, vRef);
         verify(uit, times(1)).getValid(STR_VAL, STR_VAL);
     }
-
     @Test
     public void testGetValidExceptionAddedToErrorList() throws ValidationException {
         ValidationErrorList vel = new ValidationErrorList();
@@ -179,13 +161,14 @@ public class BaseValidationRuleTest {
     }
     @Test
     public void testGetValidNullErrorListThrows() throws ValidationException {
-        Matcher<ValidationException> validationExMatch = Is.is(testValidationEx);
-        exEx.expect(validationExMatch);
         ValidationErrorList vel = null;
         when(uit.getValid(STR_VAL, STR_VAL)).thenThrow(testValidationEx);
-        uit.getValid(STR_VAL, STR_VAL, vel);
+        
+        ValidationException exEx = assertThrows(ValidationException.class, () -> {
+            uit.getValid(STR_VAL, STR_VAL, vel);
+        });
+        assertEquals(testValidationEx, exEx);
     }
-
     @Test
     public void testGetSafeCallsGetValid() throws ValidationException {
         when(uit.getValid(STR_VAL, STR_VAL)).thenReturn(this);
@@ -193,7 +176,6 @@ public class BaseValidationRuleTest {
         assertEquals(this, vRef);
         verify(uit, times(1)).getValid(STR_VAL, STR_VAL);
     }
-
     @Test
     public void testGetSafeOnExceptionCallsSanitize() throws ValidationException {
         when(uit.getValid(STR_VAL, STR_VAL)).thenThrow(testValidationEx);
@@ -203,14 +185,12 @@ public class BaseValidationRuleTest {
         verify(uit, times(1)).getValid(STR_VAL, STR_VAL);
         verify(uit, times(1)).sanitize(STR_VAL, STR_VAL);
     }
-
     @Test
     public void testIsValidCallsGetValid() throws ValidationException {
         when(uit.getValid(STR_VAL, STR_VAL)).thenReturn(this);
         assertTrue(uit.isValid(STR_VAL, STR_VAL));
         verify(uit, times(1)).getValid(STR_VAL, STR_VAL);
     }
-
     @Test
     public void testIsValidOnExceptionRetursFalse() throws ValidationException {
         when(uit.getValid(STR_VAL, STR_VAL)).thenThrow(testValidationEx);
@@ -226,23 +206,22 @@ public class BaseValidationRuleTest {
      *
      * Once Items are discussed and understood they should probably be well-commented and moved out of this area.
      */
-
     @Test
     public void testGetValidMultipleExceptionSameContextThrowsRuntimeException() throws ValidationException {
-        exEx.expect(RuntimeException.class);
         ValidationErrorList vel = new ValidationErrorList();
         when(uit.getValid(STR_VAL, STR_VAL)).thenThrow(testValidationEx);
-        uit.getValid(STR_VAL, STR_VAL, vel);
-        /*
-         * Side-effect of ValidationErrorList. If the same context is used against a BaseValidationRule multiple times resulting in exception, the ValidationErrorList impl will blow up.
-         * This can be an unclear event at runtime if a single BaseValidationRule instance is shared in an application and multiple parts happen to use the same contextual string to capture failure events.
-         *
-         */
-        uit.getValid(STR_VAL, STR_VAL, vel);
+        assertThrows(RuntimeException.class, () -> {
+            uit.getValid(STR_VAL, STR_VAL, vel);
+            /*
+             * Side-effect of ValidationErrorList. If the same context is used against a BaseValidationRule multiple times resulting in exception, the ValidationErrorList impl will blow up.
+             * This can be an unclear event at runtime if a single BaseValidationRule instance is shared in an application and multiple parts happen to use the same contextual string to capture failure events.
+             *
+             */
+            uit.getValid(STR_VAL, STR_VAL, vel);
+        });
     }
 
     //None of the Whitelist content belongs in this class, IMO.
-
     @Test
     public void testWhitelistCharArrayCleansString() {
         String myString = "AAAGaaadBBB12345*";
@@ -250,15 +229,14 @@ public class BaseValidationRuleTest {
         String result = uit.whitelist(myString, whitelist);
         assertEquals("Gd3*", result);
     }
-
     @Test
     public void testWhitelistNullCharArrayThrows() {
-        exEx.expect(NullPointerException.class);
         String myString = "AAAGaaadBBB12345*";
         char[] whitelist = null;
-        uit.whitelist(myString, whitelist);
+        assertThrows(NullPointerException.class, () -> {
+            uit.whitelist(myString, whitelist);
+        });
     }
-
     @Test
     public void testWhitelistSetCleansString() {
         String myString = "AAAGaaadBBB12345*";
@@ -271,17 +249,15 @@ public class BaseValidationRuleTest {
         String result = uit.whitelist(myString, whitelist);
         assertEquals("Gd3*", result);
     }
-
     @Test
     public void testWhitelistNullSetThrows() {
-        exEx.expect(NullPointerException.class);
         String myString = "AAAGaaadBBB12345*";
         Set<Character> whitelist = null;
-        uit.whitelist(myString, whitelist);
+        assertThrows(NullPointerException.class, () -> {
+            uit.whitelist(myString, whitelist);
+        });
     }
-
     @Test
-
     public void testWhitelistSetExtendedCharacterSets() {
         String myString = "𡘾𦴩<𥻂";
         //(55365 56894) (55387 56617) 60 (55383 57026)

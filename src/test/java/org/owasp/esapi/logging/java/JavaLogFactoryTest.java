@@ -3,7 +3,7 @@
  *
  * This file is part of the Open Web Application Security Project (OWASP)
  * Enterprise Security API (ESAPI) project. For details, please see
- * <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
+ *  <a href="http://www.owasp.org/index.php/ESAPI">http://www.owasp.org/index.php/ESAPI</a>.
  *
  * Copyright (c) 2007 - The OWASP Foundation
  *
@@ -14,15 +14,19 @@
  */
 package org.owasp.esapi.logging.java;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mockConstruction;
+
+import java.lang.reflect.Method;
 import java.util.List;
 
-import org.junit.Assert;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
-import org.junit.rules.TestName;
-import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+import org.mockito.MockedConstruction;
 import org.owasp.esapi.Logger;
 import org.owasp.esapi.logging.appender.LogAppender;
 import org.owasp.esapi.logging.appender.LogPrefixAppender;
@@ -30,55 +34,56 @@ import org.owasp.esapi.logging.cleaning.CodecLogScrubber;
 import org.owasp.esapi.logging.cleaning.CompositeLogScrubber;
 import org.owasp.esapi.logging.cleaning.LogScrubber;
 import org.owasp.esapi.logging.cleaning.NewlineLogScrubber;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 
-@RunWith(PowerMockRunner.class)
-@PrepareForTest (JavaLogFactory.class)
 public class JavaLogFactoryTest {
-    @Rule
-    public TestName testName = new TestName();
 
-    @Rule
-    public ExpectedException exEx = ExpectedException.none();
+    @BeforeAll
+    public static void initClass() {
+        // Trigger JavaLogFactory static initialization before MockedConstruction intercepts constructors
+        new JavaLogFactory();
+    }
 
     @Test
     public void testCreateLoggerByString() {
         Logger logger = new JavaLogFactory().getLogger("test");
-        Assert.assertTrue(logger instanceof JavaLogger);
+        assertTrue(logger instanceof JavaLogger);
     }
 
-    @Test public void testCreateLoggerByClass() {
+    @Test
+    public void testCreateLoggerByClass() {
         Logger logger = new JavaLogFactory().getLogger(JavaLogBridgeImplTest.class);
-        Assert.assertTrue(logger instanceof JavaLogger);
+        assertTrue(logger instanceof JavaLogger);
     }
 
     @Test
-    public void checkScrubberWithEncoding() throws Exception {
-        ArgumentCaptor<List> delegates = ArgumentCaptor.forClass(List.class);
-        PowerMockito.whenNew(CompositeLogScrubber.class).withArguments(delegates.capture()).thenReturn(null);
-
-        //Call to invoke the constructor capture
-        JavaLogFactory.createLogScrubber(true);
-
-        List<LogScrubber> scrubbers = delegates.getValue();
-        Assert.assertEquals(2, scrubbers.size());
-        Assert.assertTrue(scrubbers.get(0) instanceof NewlineLogScrubber);
-        Assert.assertTrue(scrubbers.get(1) instanceof CodecLogScrubber);
+    public void checkScrubberWithEncoding() {
+        try (MockedConstruction<CompositeLogScrubber> scrubberMock = mockConstruction(CompositeLogScrubber.class,
+                (mock, ctx) -> {
+                    @SuppressWarnings("unchecked")
+                    List<LogScrubber> scrubbers = (List<LogScrubber>) ctx.arguments().get(0);
+                    assertEquals(2, scrubbers.size());
+                    assertTrue(scrubbers.get(0) instanceof NewlineLogScrubber);
+                    assertTrue(scrubbers.get(1) instanceof CodecLogScrubber);
+                })) {
+            LogScrubber result = JavaLogFactory.createLogScrubber(true);
+            assertEquals(1, scrubberMock.constructed().size());
+            assertSame(scrubberMock.constructed().get(0), result);
+        }
     }
 
     @Test
-    public void checkScrubberWithoutEncoding() throws Exception {
-        ArgumentCaptor<List> delegates = ArgumentCaptor.forClass(List.class);
-        PowerMockito.whenNew(CompositeLogScrubber.class).withArguments(delegates.capture()).thenReturn(null);
-
-        //Call to invoke the constructor capture
-        JavaLogFactory.createLogScrubber(false);
-
-        List<LogScrubber> scrubbers = delegates.getValue();
-        Assert.assertEquals(1, scrubbers.size());
-        Assert.assertTrue(scrubbers.get(0) instanceof NewlineLogScrubber);
+    public void checkScrubberWithoutEncoding() {
+        try (MockedConstruction<CompositeLogScrubber> scrubberMock = mockConstruction(CompositeLogScrubber.class,
+                (mock, ctx) -> {
+                    @SuppressWarnings("unchecked")
+                    List<LogScrubber> scrubbers = (List<LogScrubber>) ctx.arguments().get(0);
+                    assertEquals(1, scrubbers.size());
+                    assertTrue(scrubbers.get(0) instanceof NewlineLogScrubber);
+                })) {
+            LogScrubber result = JavaLogFactory.createLogScrubber(false);
+            assertEquals(1, scrubberMock.constructed().size());
+            assertSame(scrubberMock.constructed().get(0), result);
+        }
     }
 
     /**
@@ -88,25 +93,22 @@ public class JavaLogFactoryTest {
      * LogPrefixAppender with no mutation or additional validation.
      */
     @Test
-    public void checkPassthroughAppenderConstruct() throws Exception {
-        LogPrefixAppender stubAppender = new LogPrefixAppender(true, true, true, true, "");
-        ArgumentCaptor<Boolean> userInfoCapture = ArgumentCaptor.forClass(Boolean.class);
-        ArgumentCaptor<Boolean> clientInfoCapture = ArgumentCaptor.forClass(Boolean.class);
-        ArgumentCaptor<Boolean> serverInfoCapture = ArgumentCaptor.forClass(Boolean.class);
-        ArgumentCaptor<Boolean> logAppNameCapture = ArgumentCaptor.forClass(Boolean.class);
-        ArgumentCaptor<String> appNameCapture = ArgumentCaptor.forClass(String.class);
+    public void checkPassthroughAppenderConstruct(TestInfo testInfo) {
+        String methodName = testInfo.getTestMethod().map(Method::getName).orElse("unknown");
 
-        PowerMockito.whenNew(LogPrefixAppender.class).withArguments(userInfoCapture.capture(), clientInfoCapture.capture(), serverInfoCapture.capture(), logAppNameCapture.capture(), appNameCapture.capture()).thenReturn(stubAppender);
-
-        LogAppender appender = JavaLogFactory.createLogAppender(true, true, false, true, testName.getMethodName());
-
-        Assert.assertEquals(stubAppender, appender);
-        Assert.assertTrue(userInfoCapture.getValue());
-        Assert.assertTrue(clientInfoCapture.getValue());
-        Assert.assertFalse(serverInfoCapture.getValue());
-        Assert.assertTrue(logAppNameCapture.getValue());
-        Assert.assertEquals(testName.getMethodName(), appNameCapture.getValue());
+        try (MockedConstruction<LogPrefixAppender> appenderMock = mockConstruction(LogPrefixAppender.class,
+                (mock, ctx) -> {
+                    List<?> args = ctx.arguments();
+                    assertEquals(5, args.size());
+                    assertTrue((Boolean) args.get(0));
+                    assertTrue((Boolean) args.get(1));
+                    assertFalse((Boolean) args.get(2));
+                    assertTrue((Boolean) args.get(3));
+                    assertEquals(methodName, args.get(4));
+                })) {
+            LogAppender appender = JavaLogFactory.createLogAppender(true, true, false, true, methodName);
+            assertEquals(1, appenderMock.constructed().size());
+            assertSame(appenderMock.constructed().get(0), appender);
+        }
     }
-
-
 }

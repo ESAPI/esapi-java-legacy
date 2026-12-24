@@ -1,67 +1,62 @@
 package org.owasp.esapi.logging.appender;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.powermock.api.mockito.PowerMockito.mockStatic;
-import static org.powermock.api.mockito.PowerMockito.when;
+import static org.mockito.Mockito.when;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import java.lang.reflect.Method;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestName;
-import org.junit.runner.RunWith;
-import org.mockito.ArgumentMatchers;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+import org.mockito.MockedStatic;
 import org.owasp.esapi.Authenticator;
 import org.owasp.esapi.ESAPI;
-import org.owasp.esapi.Randomizer;
 import org.owasp.esapi.User;
-import org.powermock.core.classloader.annotations.PowerMockIgnore;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 
-@RunWith(PowerMockRunner.class)
-@PrepareForTest({ESAPI.class})
-@PowerMockIgnore("javax.security.*") //Required since User extends javax.security.Principal
 public class UserInfoSupplierTest {
-    private static final String ESAPI_SESSION_ATTR = "ESAPI_SESSION";
-
-    @Rule
-    public TestName testName = new TestName();
-
+    private MockedStatic<ESAPI> esapiStatic;
     private Authenticator mockAuth;
     private User mockUser;
+    private String methodName;
 
-    @Before
-    public void before() throws Exception {
-        mockAuth =mock(Authenticator.class);
-        mockUser =mock(User.class);
+    @BeforeEach
+    public void before(TestInfo testInfo) {
+        methodName = testInfo.getTestMethod().map(Method::getName).orElse("unknown");
 
-        mockStatic(ESAPI.class);
-        when(ESAPI.class, "authenticator").thenReturn(mockAuth);
+        mockAuth = mock(Authenticator.class);
+        mockUser = mock(User.class);
 
-        when(mockUser.getAccountName()).thenReturn(testName.getMethodName() + "-USER");
+        esapiStatic = mockStatic(ESAPI.class);
+        esapiStatic.when(ESAPI::authenticator).thenReturn(mockAuth);
 
-
+        when(mockUser.getAccountName()).thenReturn(methodName + "-USER");
         when(mockAuth.getCurrentUser()).thenReturn(mockUser);
     }
 
+    @AfterEach
+    public void after() {
+        if (esapiStatic != null) {
+            esapiStatic.close();
+        }
+    }
+
     @Test
-    public void testHappyPath() throws Exception {
+    public void testHappyPath() {
         UserInfoSupplier uis = new UserInfoSupplier();
         uis.setLogUserInfo(true);
         String result = uis.get();
 
-        assertEquals(testName.getMethodName() + "-USER", result);
+        assertEquals(methodName + "-USER", result);
 
-        verify(mockAuth,times(1)).getCurrentUser();
-        verify(mockUser,times(1)).getAccountName();
+        verify(mockAuth, times(1)).getCurrentUser();
+        verify(mockUser, times(1)).getAccountName();
 
         verifyNoMoreInteractions(mockAuth, mockUser);
     }
@@ -73,7 +68,7 @@ public class UserInfoSupplierTest {
         String result = uis.get();
 
         assertTrue(result.isEmpty());
-        verify(mockAuth,times(1)).getCurrentUser();
+        verify(mockAuth, times(1)).getCurrentUser();
 
         verifyNoMoreInteractions(mockAuth, mockUser);
     }
@@ -87,9 +82,8 @@ public class UserInfoSupplierTest {
 
         assertEquals("#ANONYMOUS#", result);
 
-        verify(mockAuth,times(1)).getCurrentUser();
+        verify(mockAuth, times(1)).getCurrentUser();
 
-        verifyNoMoreInteractions(mockAuth,  mockUser);
+        verifyNoMoreInteractions(mockAuth, mockUser);
     }
-
 }

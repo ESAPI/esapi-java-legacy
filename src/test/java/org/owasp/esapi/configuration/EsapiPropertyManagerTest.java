@@ -1,18 +1,21 @@
 package org.owasp.esapi.configuration;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNotSame;
-import static junit.framework.Assert.fail;
+
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.ESAPI;
 import org.owasp.esapi.configuration.consts.EsapiConfiguration;
 import org.owasp.esapi.errors.ConfigurationException;
@@ -29,20 +32,20 @@ public class EsapiPropertyManagerTest {
     private static String DEVTEAM_CFG = "";
     private static String OPSTEAM_CFG = "";
 
-    @BeforeClass
+    @BeforeAll
     public static void captureEsapiConfigurations() {
         DEVTEAM_CFG = System.getProperty(EsapiConfiguration.DEVTEAM_ESAPI_CFG.getConfigName(),"");
         OPSTEAM_CFG = System.getProperty(EsapiConfiguration.OPSTEAM_ESAPI_CFG.getConfigName(),"");
     }
 
-    @AfterClass
+    @AfterAll
     public static void restoreEsapiConfigurations() {
          System.setProperty(EsapiConfiguration.DEVTEAM_ESAPI_CFG.getConfigName(), DEVTEAM_CFG);
          System.setProperty(EsapiConfiguration.OPSTEAM_ESAPI_CFG.getConfigName(), OPSTEAM_CFG);
     }
 
 
-    @Before
+    @BeforeEach
     public void init() {
         System.setProperty(EsapiConfiguration.DEVTEAM_ESAPI_CFG.getConfigName(), "");
         System.setProperty(EsapiConfiguration.OPSTEAM_ESAPI_CFG.getConfigName(), "");
@@ -56,7 +59,6 @@ public class EsapiPropertyManagerTest {
                 "esapi" + File.separator + "ESAPI-test-2.xml";
 
     }
-
     @Test
     public void testPropertyManagerInitialized() {
         // given
@@ -74,7 +76,6 @@ public class EsapiPropertyManagerTest {
         assertNotNull(testPropertyManager.loaders);
         assertNotSame(0, testPropertyManager.loaders.size());
     }
-
     @Test
     public void testStringPropFoundInLoader() {
         // given
@@ -93,7 +94,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedPropertyValue, propertyValue);
     }
-
     @Test
     public void testStringPropertyLoadedFromFileWithHigherPriority() {
         // given
@@ -114,7 +114,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testStringPropertyLoadedFromPropFileWithHigherPriority() {
         // given
@@ -134,7 +133,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testStringPropertyLoadedFromXmlFileWithHigherPriority() {
         // given
@@ -156,23 +154,24 @@ public class EsapiPropertyManagerTest {
     }
 
 
-    @Test(expected = ConfigurationException.class)
+    @Test
     public void testStringPropertyNotFoundByLoaderAndThrowException() {
-        // given
-        System.setProperty(EsapiConfiguration.DEVTEAM_ESAPI_CFG.getConfigName(), propFilename1);
-        String propertyKey = "non.existing.property";
+        assertThrows (ConfigurationException.class, () -> {
+            // given
+            System.setProperty(EsapiConfiguration.DEVTEAM_ESAPI_CFG.getConfigName(), propFilename1);
+            String propertyKey = "non.existing.property";
 
-        // when
-        try {
-            testPropertyManager = new EsapiPropertyManager();
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
-        testPropertyManager.getStringProp(propertyKey);
+            // when
+            try {
+                testPropertyManager = new EsapiPropertyManager();
+            } catch (IOException e) {
+                fail(e.getMessage());
+            }
+            testPropertyManager.getStringProp(propertyKey);
+        });
 
         // then expect exception
     }
-
     @Test
     public void testIntPropFoundInLoader() {
         // given
@@ -191,7 +190,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedPropertyValue, propertyValue);
     }
-
     @Test
     public void testIntPropertyLoadedFromFileWithHigherPriority() {
         // given
@@ -211,7 +209,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testIntPropertyLoadedFromPropFileWithHigherPriority() {
         // given
@@ -231,7 +228,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testIntPropertyLoadedFromXmlFileWithHigherPriority() {
         // given
@@ -253,22 +249,23 @@ public class EsapiPropertyManagerTest {
     }
 
 
-    @Test(expected = ConfigurationException.class)
+    @Test
     public void testIntPropertyNotFoundByLoaderAndThrowException() {
-        // given
-        String propertyKey = "non.existing.property";
+        assertThrows (ConfigurationException.class, () -> {
+            // given
+            String propertyKey = "non.existing.property";
 
-        // when
-        try {
-            testPropertyManager = new EsapiPropertyManager();
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
-        testPropertyManager.getIntProp(propertyKey);
-
+            // when
+            try {
+                testPropertyManager = new EsapiPropertyManager();
+            } catch (IOException e) {
+                fail(e.getMessage());
+            }
+            testPropertyManager.getIntProp(propertyKey);
+        });
         // then expect exception
     }
-
+    
     @Test
     public void testBooleanPropFoundInLoader() {
         // given
@@ -288,22 +285,23 @@ public class EsapiPropertyManagerTest {
         assertEquals(expectedPropertyValue, propertyValue);
     }
 
-    @Test(expected = ConfigurationException.class)
+    @Test
     public void testBooleanPropertyNotFoundByLoaderAndThrowException() {
-        // given
-        String propertyKey = "non.existing.property";
+        assertThrows (ConfigurationException.class, () -> {
+            // given
+            String propertyKey = "non.existing.property";
 
-        // when
-        try {
-            testPropertyManager = new EsapiPropertyManager();
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
-        testPropertyManager.getBooleanProp(propertyKey);
-
+            // when
+            try {
+                testPropertyManager = new EsapiPropertyManager();
+            } catch (IOException e) {
+                fail(e.getMessage());
+            }
+            testPropertyManager.getBooleanProp(propertyKey);
+        });
         // then expect exception
     }
-
+    
     @Test
     public void testByteArrayPropFoundInLoader() {
         // given
@@ -327,7 +325,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testByteArrayPropertyLoadedFromFileWithHigherPriority() {
         // given
@@ -352,7 +349,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testByteArrayPropertyLoadedFromPropFileWithHigherPriority() {
         // given
@@ -377,7 +373,6 @@ public class EsapiPropertyManagerTest {
         // then
         assertEquals(expectedValue, propertyValue);
     }
-
     @Test
     public void testByteArrayPropertyLoadedFromXmlFileWithHigherPriority() {
         // given
@@ -403,23 +398,23 @@ public class EsapiPropertyManagerTest {
         assertEquals(expectedValue, propertyValue);
     }
 
-    @Test(expected = ConfigurationException.class)
+    @Test
     public void testByteArrayPropertyNotFoundByLoaderAndThrowException() {
-        // given
-        String propertyKey = "non.existing.property";
+        assertThrows (ConfigurationException.class, () -> {
+            // given
+            String propertyKey = "non.existing.property";
 
-        // when
-        try {
-            testPropertyManager = new EsapiPropertyManager();
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
-        testPropertyManager.getByteArrayProp(propertyKey);
+            // when
+            try {
+                testPropertyManager = new EsapiPropertyManager();
+            } catch (IOException e) {
+                fail(e.getMessage());
+            }
+            testPropertyManager.getByteArrayProp(propertyKey);
+        });
 
         // then expect exception
     }
-
-
     @Test
     public void testExpectFileNotFoundException() {
         // given

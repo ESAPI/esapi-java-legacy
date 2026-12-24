@@ -1,12 +1,12 @@
 package org.owasp.esapi;
 
-import org.owasp.esapi.errors.ConfigurationException;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.regex.Pattern;
+
+import org.owasp.esapi.errors.ConfigurationException;
 
 /**
  * Simple wrapper implementation of {@link SecurityConfiguration}.

@@ -15,61 +15,25 @@
  */
 package org.owasp.esapi.reference.crypto;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.StringBufferInputStream;
 import java.util.Iterator;
 
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
-
-import org.owasp.esapi.ESAPI;
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.errors.EncryptionException;
-import org.owasp.esapi.reference.crypto.DefaultEncryptedProperties;
 
 /**
  * The Class EncryptedPropertiesTest.
  *
  * @author Jeff Williams (jeff.williams@aspectsecurity.com)
  */
-public class EncryptedPropertiesTest extends TestCase {
-
-    /**
-     * Instantiates a new encrypted properties test.
-     *
-     * @param testName
-     *            the test name
-     */
-    public EncryptedPropertiesTest(String testName) {
-        super(testName);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    protected void setUp() throws Exception {
-        // none
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    protected void tearDown() throws Exception {
-        // none
-    }
-
-    /**
-     * Suite.
-     *
-     * @return the test
-     */
-    public static Test suite() {
-        TestSuite suite = new TestSuite(EncryptedPropertiesTest.class);
-
-        return suite;
-    }
+public class EncryptedPropertiesTest {
 
     /**
      * Test of getProperty method, of class org.owasp.esapi.EncryptedProperties.
@@ -77,6 +41,7 @@ public class EncryptedPropertiesTest extends TestCase {
      * @throws EncryptionException
      *             the encryption exception
      */
+    @Test
     public void testGetProperty() throws EncryptionException {
         System.out.println("getProperty");
         DefaultEncryptedProperties instance = new DefaultEncryptedProperties();
@@ -94,6 +59,7 @@ public class EncryptedPropertiesTest extends TestCase {
      * @throws EncryptionException
      *             the encryption exception
      */
+    @Test
     public void testSetProperty() throws EncryptionException {
         System.out.println("setProperty");
         DefaultEncryptedProperties instance = new DefaultEncryptedProperties();
@@ -130,6 +96,7 @@ public class EncryptedPropertiesTest extends TestCase {
     /**
      * Test the behavior when the requested key does not exist.
      */
+    @Test
     public void testNonExistantKeyValue() throws Exception
     {
         DefaultEncryptedProperties instance = new DefaultEncryptedProperties();
@@ -139,6 +106,7 @@ public class EncryptedPropertiesTest extends TestCase {
     /**
      * Test of keySet method, of class org.owasp.esapi.EncryptedProperties.
      */
+    @Test
     public void testKeySet() throws Exception
     {
         boolean sawTwo = false;
@@ -153,7 +121,7 @@ public class EncryptedPropertiesTest extends TestCase {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
@@ -167,13 +135,14 @@ public class EncryptedPropertiesTest extends TestCase {
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
      * Test storing and loading of encrypted properties.
      */
+    @Test
     public void testStoreLoad() throws Exception
     {
         DefaultEncryptedProperties toLoad = new DefaultEncryptedProperties();
@@ -196,14 +165,14 @@ public class EncryptedPropertiesTest extends TestCase {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", toLoad.getProperty("one"));
+                    assertEquals("two", toLoad.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -211,7 +180,7 @@ public class EncryptedPropertiesTest extends TestCase {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", toLoad.getProperty("two"));
+                    assertEquals("three", toLoad.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -219,14 +188,12 @@ public class EncryptedPropertiesTest extends TestCase {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     toStore.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", toStore.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 }

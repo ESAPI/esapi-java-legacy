@@ -15,10 +15,11 @@
  */
 package org.owasp.esapi.filters;
 
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.Test;
 import org.owasp.esapi.http.MockHttpServletRequest;
 
 
@@ -27,49 +28,9 @@ import org.owasp.esapi.http.MockHttpServletRequest;
  *
  * @author Jeff Williams (jeff.williams@aspectsecurity.com)
  */
-public class SafeRequestTest extends TestCase {
+public class SafeRequestTest {
 
-    /**
-     * Instantiates a new access controller test.
-     *
-     * @param testName
-     *            the test name
-     * @throws Exception
-     */
-    public SafeRequestTest(String testName) throws Exception {
-        super(testName);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @throws Exception
-     */
-    protected void setUp() throws Exception {
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @throws Exception
-     */
-    protected void tearDown() throws Exception {
-        // none
-    }
-
-    /**
-     * Suite.
-     *
-     * @return the test
-     */
-    public static Test suite() {
-        TestSuite suite = new TestSuite(SafeRequestTest.class);
-        return suite;
-    }
-
-    /**
-     *
-     */
+    @Test
     public void testGetRequestParameters() {
         System.out.println( "getRequestParameters");
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -83,7 +44,7 @@ public class SafeRequestTest extends TestCase {
         for (int i = 0; i < params.length; i++ ) out += params[i];
         assertEquals( "134", out );
     }
-
+    @Test
     public void testGetQueryStringNull()
     {
         MockHttpServletRequest req = new MockHttpServletRequest();
@@ -95,6 +56,7 @@ public class SafeRequestTest extends TestCase {
     }
 
     // Test to ensure null-value contract defined by ServletRequest.getParameterNames(String) is met.
+    @Test
     public void testGetParameterValuesReturnsNullWhenParameterDoesNotExistInRequest() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.clearParameters();
@@ -103,9 +65,9 @@ public class SafeRequestTest extends TestCase {
         assertNull(request.getParameterValues(paramName));
 
         SecurityWrapperRequest safeRequest = new SecurityWrapperRequest(request);
-        assertNull("Expecting null value to be returned for non-existent parameter.", safeRequest.getParameterValues(paramName));
+        assertNull(safeRequest.getParameterValues(paramName), "Expecting null value to be returned for non-existent parameter.");
     }
-
+    @Test
     public void testGetParameterValuesReturnsCorrectValueWhenParameterExistsInRequest() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.clearParameters();
@@ -119,7 +81,7 @@ public class SafeRequestTest extends TestCase {
         final String actualParamValue = safeRequest.getParameterValues(paramName)[0];
         assertEquals(paramValue, actualParamValue);
     }
-
+    @Test
     public void testGetParameterValuesReturnsCorrectValuesWhenParameterExistsMultipleTimesInRequest() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.clearParameters();

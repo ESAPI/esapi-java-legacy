@@ -1,18 +1,18 @@
 package org.owasp.esapi.codecs;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.owasp.esapi.EncoderConstants;
 import org.owasp.esapi.StringUtilities;
-import org.owasp.esapi.codecs.*;
 
 /**
  * Parameterized test to verify that the Immunity parameter for a codec
@@ -22,7 +22,6 @@ import org.owasp.esapi.codecs.*;
  * @since 2.1.0.1
  *
  */
-@RunWith(Parameterized.class)
 public class CodecImmunityTest {
     /** character arrays used as immunity lists from Default Encoder.*/
     private final static char[] IMMUNE_HTML = { ',', '.', '-', '_', ' ' };
@@ -40,9 +39,7 @@ public class CodecImmunityTest {
     // private final static char[] IMMUNE_LDAP = { '\\', '*', '(', ')', '\0' };
     // private final static char[] IMMUNE_DN = { '\\', ',', '+', '"', '<', '>', ';' };
 
-
-    @Parameters(name = "{0}")
-    public static Collection<Object[]> getParams() {
+    public static Stream<Arguments> getParams() {
         Collection<AbstractCodec> knownCodecs = new ArrayList<AbstractCodec>();
         knownCodecs.add(new CSSCodec());
         knownCodecs.add(new DB2Codec());
@@ -60,10 +57,10 @@ public class CodecImmunityTest {
         // TODO:  Add more strings here!!
         List<String> sampleStrings = Arrays.asList("%De");
 
-        Collection<Object[]> params = new ArrayList<Object[]>();
+        List<Arguments> params = new ArrayList<>();
         for (Codec codec : knownCodecs) {
             for (String sample : sampleStrings) {
-                params.add(new Object[]{codec.getClass().getSimpleName() + " " + sample, codec, sample});
+                params.add(Arguments.of(codec.getClass().getSimpleName() + " " + sample, codec, sample));
             }
         }
 
@@ -88,51 +85,40 @@ public class CodecImmunityTest {
 
         params.addAll(fullCharacterCodecValidation(knownCodecs));
 
-        return params;
+        return params.stream();
     }
 
-    private static Collection<Object[]> buildImmunitiyValidation(Codec codec, char[] immunities, String descriptor) {
-        Collection<Object[]> params = new ArrayList<Object[]>();
+    private static Collection<Arguments> buildImmunitiyValidation(Codec codec, char[] immunities, String descriptor) {
+        Collection<Arguments> params = new ArrayList<>();
         for (char c : immunities) {
-            params.add(new Object[]{codec.getClass().getSimpleName() + " " + descriptor + " ("+ c + ")", codec, String.valueOf(c)});
+            params.add(Arguments.of(codec.getClass().getSimpleName() + " " + descriptor + " (" + c + ")", codec, String.valueOf(c)));
         }
         return params;
     }
 
-    private static Collection<Object[]> fullCharacterCodecValidation(Collection<AbstractCodec> codecs) {
+    private static Collection<Arguments> fullCharacterCodecValidation(Collection<AbstractCodec> codecs) {
         char[] holyCowTesting = StringUtilities.union(EncoderConstants.CHAR_ALPHANUMERICS, EncoderConstants.CHAR_SPECIALS);
-        Collection<Object[]> params = new ArrayList<Object[]>();
-        for (Codec codec: codecs) {
+        Collection<Arguments> params = new ArrayList<>();
+        for (Codec codec : codecs) {
             params.addAll(buildImmunitiyValidation(codec, holyCowTesting, "Full_ALPHA_AND_SPECIALS"));
         }
 
         return params;
     }
 
-    private final Codec codec;
-    private final String string;
-    private final char[] immunityList;
-
-    public CodecImmunityTest(String ignored, Codec codec, String toTest) {
-        this.codec = codec;
-        this.string = toTest;
-        /**
-         * The Immunity character array is every character in the String we're testing.
-         *
-         */
-        this.immunityList = toTest.toCharArray();
-    }
-
-    @Test
-    public void testImmuneEncode() {
-        String encoded = codec.encode(immunityList, string);
-        Assert.assertEquals(string, encoded);
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getParams")
+    public void testImmuneEncode(String ignored, Codec codec, String toTest) {
+        char[] immunityList = toTest.toCharArray();
+        String encoded = codec.encode(immunityList, toTest);
+        assertEquals(toTest, encoded);
     }
     /*
-    @Test
-    public void testImmuneDecode() {
-        String decoded = codec.decode(string);
-        Assert.assertEquals(string, decoded);
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getParams")
+    public void testImmuneDecode(String ignored, Codec codec, String toTest) {
+        String decoded = codec.decode(toTest);
+        assertEquals(toTest, decoded);
     }
-*/
+    */
 }

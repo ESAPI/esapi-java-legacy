@@ -15,17 +15,26 @@
  */
 package org.owasp.esapi.reference.crypto;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FileOutputStream;
+import java.io.FileWriter;
+import java.io.PrintStream;
+import java.io.PrintWriter;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Enumeration;
 import java.util.Iterator;
 import java.util.Properties;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.owasp.esapi.errors.EncryptionException;
 import org.owasp.esapi.errors.EncryptionRuntimeException;
 
@@ -38,8 +47,8 @@ import org.owasp.esapi.errors.EncryptionRuntimeException;
  */
 public class ReferenceEncryptedPropertiesTest {
 
-    @Rule
-    public TemporaryFolder tempFolder = new TemporaryFolder();
+    @TempDir
+    Path tempFolder;
 
     /**
      * Test of getProperty method, of class org.owasp.esapi.EncryptedProperties.
@@ -47,7 +56,8 @@ public class ReferenceEncryptedPropertiesTest {
      * @throws EncryptionException
      *             the encryption exception
      */
-    @Test public void testGetProperty() throws EncryptionException {
+    @Test
+    public void testGetProperty() throws EncryptionException {
         System.out.println("getProperty");
         ReferenceEncryptedProperties instance = new ReferenceEncryptedProperties();
         String name = "name";
@@ -64,7 +74,8 @@ public class ReferenceEncryptedPropertiesTest {
      * @throws EncryptionException
      *             the encryption exception
      */
-    @Test public void testSetProperty() throws EncryptionException {
+    @Test
+    public void testSetProperty() throws EncryptionException {
         System.out.println("setProperty");
         ReferenceEncryptedProperties instance = new ReferenceEncryptedProperties();
         String name = "name";
@@ -100,7 +111,8 @@ public class ReferenceEncryptedPropertiesTest {
     /**
      * Test the behavior when the requested key does not exist.
      */
-    @Test public void testNonExistantKeyValue() throws Exception
+    @Test
+    public void testNonExistantKeyValue() throws Exception
     {
         ReferenceEncryptedProperties instance = new ReferenceEncryptedProperties();
         assertNull(instance.getProperty("not.there"));
@@ -109,7 +121,8 @@ public class ReferenceEncryptedPropertiesTest {
     /**
      * Test of keySet method, of class org.owasp.esapi.EncryptedProperties.
      */
-    @Test public void testKeySet() throws Exception
+    @Test
+    public void testKeySet() throws Exception
     {
         boolean sawTwo = false;
         boolean sawOne = false;
@@ -123,7 +136,7 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
@@ -137,14 +150,15 @@ public class ReferenceEncryptedPropertiesTest {
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
      * Test storing and loading of encrypted properties.
      */
-    @Test public void testStoreLoad() throws Exception
+    @Test
+    public void testStoreLoad() throws Exception
     {
         ReferenceEncryptedProperties toLoad = new ReferenceEncryptedProperties();
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -166,14 +180,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", toLoad.getProperty("one"));
+                    assertEquals("two", toLoad.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -181,7 +195,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", toLoad.getProperty("two"));
+                    assertEquals("three", toLoad.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -189,21 +203,20 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     toStore.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", toStore.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
      * Test storing and loading of encrypted properties.
      */
-    @Test public void testStoreLoadWithReader() throws Exception
+    @Test
+    public void testStoreLoadWithReader() throws Exception
     {
 /*
         //create an EncryptedProperties to store
@@ -231,14 +244,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", toLoad.getProperty("one"));
+                    assertEquals("two", toLoad.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -246,7 +259,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", toLoad.getProperty("two"));
+                    assertEquals("three", toLoad.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -254,22 +267,21 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     toStore.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", toStore.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
 */
     }
 
     /**
      * Test overridden put method.
      */
-    @Test public void testPut() throws Exception
+    @Test
+    public void testPut() throws Exception
     {
         ReferenceEncryptedProperties props = new ReferenceEncryptedProperties();
 
@@ -336,7 +348,8 @@ public class ReferenceEncryptedPropertiesTest {
      * Test that ReferenceEncryptedProperties can be properly constructed
      * with an instance of Properties.
      */
-    @Test public void testConstructWithProperties() {
+    @Test
+    public void testConstructWithProperties() {
         Properties props = new Properties();
         props.setProperty("one", "two");
         props.setProperty("two", "three");
@@ -352,14 +365,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", eProps.getProperty("one"));
+                    assertEquals("two", eProps.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -367,7 +380,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", eProps.getProperty("two"));
+                    assertEquals("three", eProps.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -375,22 +388,21 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     eProps.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", eProps.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
     /**
      * Test that ReferenceEncryptedProperties can be properly constructed
      * with an instance of EncryptedProperties.
      */
-    @Test public void testConstructWithEncryptedProperties() throws Exception {
+    @Test
+    public void testConstructWithEncryptedProperties() throws Exception {
         ReferenceEncryptedProperties props = new ReferenceEncryptedProperties();
         props.setProperty("one", "two");
         props.setProperty("two", "three");
@@ -406,14 +418,14 @@ public class ReferenceEncryptedPropertiesTest {
         {
             String key = (String)i.next();
 
-            assertNotNull("key returned from keySet() iterator was null", key);
+            assertNotNull(key, "key returned from keySet() iterator was null");
             if(key.equals("one"))
                 if(sawOne)
                     fail("Key one seen more than once.");
                 else
                 {
                     sawOne = true;
-                    assertEquals("Key one's value was not two", "two", eProps.getProperty("one"));
+                    assertEquals("two", eProps.getProperty("one"), "Key one's value was not two");
                 }
             else if(key.equals("two"))
                 if(sawTwo)
@@ -421,7 +433,7 @@ public class ReferenceEncryptedPropertiesTest {
                 else
                 {
                     sawTwo = true;
-                    assertEquals("Key two's value was not three", "three", eProps.getProperty("two"));
+                    assertEquals("three", eProps.getProperty("two"), "Key two's value was not three");
                 }
              else if(key.equals("seuss.schneier"))
                     if(sawSeuss)
@@ -429,70 +441,71 @@ public class ReferenceEncryptedPropertiesTest {
                     else
                     {
                         sawSeuss = true;
-                        assertEquals("Key seuss.schneier's value was not expected value",
-                                     "one fish, twofish, red fish, blowfish",
-                                     eProps.getProperty("seuss.schneier"));
+                        assertEquals("one fish, twofish, red fish, blowfish", eProps.getProperty("seuss.schneier"), "Key seuss.schneier's value was not expected value");
                     }
             else
                 fail("Unset key " + key + " returned from keySet().iterator()");
         }
-        assertTrue("Key one was never seen", sawOne);
-        assertTrue("Key two was never seen", sawTwo);
+        assertTrue(sawOne, "Key one was never seen");
+        assertTrue(sawTwo, "Key two was never seen");
     }
 
 
     /**
      * Test overridden methods from Properties and Hashtable.
      */
-    @Test public void testOverriddenMethods() throws Exception {
+    @Test
+    public void testOverriddenMethods() throws Exception {
         Properties props = new ReferenceEncryptedProperties();
         props.setProperty("one", "two");
         props.setProperty("two", "three");
         props.setProperty("seuss.schneier", "one fish, twofish, red fish, blowfish");
 
-        FileOutputStream out = new FileOutputStream(tempFolder.newFile("ReferenceEncryptedProperties.test.txt"));
-        PrintStream ps = new PrintStream(out);
-        try {
-            props.list(ps);
-            fail("testOverriddenMethods(): list(PrintStream) did not result in expected Exception");
-        } catch( Exception e ) {
-            assertTrue( e instanceof UnsupportedOperationException );
-        }
+        try (FileOutputStream out = new FileOutputStream(tempFolder.resolve("ReferenceEncryptedProperties.test.txt").toFile()); 
+                PrintStream ps = new PrintStream(out);
+                PrintWriter pw = new PrintWriter(new FileWriter(tempFolder.resolve("test.out").toFile())) ){
+            try {
+                props.list(ps);
+                fail("testOverriddenMethods(): list(PrintStream) did not result in expected Exception");
+            } catch( Exception e ) {
+                assertTrue( e instanceof UnsupportedOperationException );
+            }
 
-        PrintWriter pw = new PrintWriter(new FileWriter(tempFolder.newFile("test.out")));
-        try {
-            props.list(pw);
-            fail("testOverriddenMethods(): list(PrintWriter) did not result in expected Exception");
-        } catch( Exception e ) {
-            assertTrue( e instanceof UnsupportedOperationException );
-        }
+            
+            try {
+                props.list(pw);
+                fail("testOverriddenMethods(): list(PrintWriter) did not result in expected Exception");
+            } catch( Exception e ) {
+                assertTrue( e instanceof UnsupportedOperationException );
+            }
 
-        try {
-            props.list(ps);
-            fail("testOverriddenMethods(): list(PrintStream) did not result in expected Exception");
-        } catch( Exception e ) {
-            assertTrue( e instanceof UnsupportedOperationException );
-        }
+            try {
+                props.list(ps);
+                fail("testOverriddenMethods(): list(PrintStream) did not result in expected Exception");
+            } catch( Exception e ) {
+                assertTrue( e instanceof UnsupportedOperationException );
+            }
 
-        try {
-            Collection c = props.values();
-            fail("testOverriddenMethods(): values() did not result in expected Exception");
-        } catch( Exception e ) {
-            assertTrue( e instanceof UnsupportedOperationException );
-        }
+            try {
+                Collection c = props.values();
+                fail("testOverriddenMethods(): values() did not result in expected Exception");
+            } catch( Exception e ) {
+                assertTrue( e instanceof UnsupportedOperationException );
+            }
 
-        try {
-            Collection c = props.entrySet();
-            fail("testOverriddenMethods(): entrySet() did not result in expected Exception");
-        } catch( Exception e ) {
-            assertTrue( e instanceof UnsupportedOperationException );
-        }
+            try {
+                Collection c = props.entrySet();
+                fail("testOverriddenMethods(): entrySet() did not result in expected Exception");
+            } catch( Exception e ) {
+                assertTrue( e instanceof UnsupportedOperationException );
+            }
 
-        try {
-            Enumeration e = props.elements();
-            fail("testOverriddenMethods(): elements() did not result in expected Exception");
-        } catch( Exception e ) {
-            assertTrue( e instanceof UnsupportedOperationException );
+            try {
+                Enumeration e = props.elements();
+                fail("testOverriddenMethods(): elements() did not result in expected Exception");
+            } catch( Exception e ) {
+                assertTrue( e instanceof UnsupportedOperationException );
+            }
         }
     }
 

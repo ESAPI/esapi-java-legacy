@@ -1,14 +1,13 @@
 package org.owasp.esapi.codecs;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class CSSCodecTest {
     private static final char[] IMMUNE_STUB = new char[0];
     /** Unit In Test*/
     private CSSCodec uit = new CSSCodec();
-
     @Test
     public void testCSSTripletLeadString() {
         assertEquals("rgb(255,255,255)\\21 ", uit.encode(IMMUNE_STUB, "rgb(255,255,255)!"));

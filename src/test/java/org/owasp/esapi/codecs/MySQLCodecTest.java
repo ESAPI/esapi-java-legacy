@@ -1,19 +1,19 @@
 package org.owasp.esapi.codecs;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.hamcrest.Matcher;
-import org.hamcrest.core.IsEqual;
-import org.junit.Assert;
-import org.junit.BeforeClass;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ErrorCollector;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.mockito.Mockito;
 import org.owasp.esapi.codecs.MySQLCodec.Mode;
-import org.powermock.reflect.Whitebox;
 /**
  * Tests to show {@link MySQLCodec} with {@link Mode#ANSI}
  * comply with the OWASP Escaping recommendations
@@ -33,14 +33,9 @@ public class MySQLCodecTest {
     private MySQLCodec uitAnsi = new MySQLCodec(Mode.ANSI);
     private MySQLCodec uitMySqlStandard = new MySQLCodec(Mode.STANDARD);
 
+    private String testName;
 
-    @Rule
-    public ErrorCollector errorCollector = new ErrorCollector();
-    @Rule
-    public ExpectedException exEx = ExpectedException.none();
-
-
-    @BeforeClass
+    @BeforeAll
     public static void createCodecEscapeMaps () {
         Map<Character, String> escapesStd = new HashMap<>();
         escapesStd.put( (char)0x00,  "\\0");
@@ -62,6 +57,10 @@ public class MySQLCodecTest {
         ANSI_ESCAPES = escapesAnsi;
     }
 
+    public void setup(TestInfo testInfo) {
+        this.testName = testInfo.getDisplayName();
+    }
+
     /**
      * ANSI
      * Test showing that for characters up to 256, the only encoded value is the single tick.
@@ -76,17 +75,22 @@ public class MySQLCodecTest {
 
 
             String charAsString = "" + refChar;
-            String expected = charAsString;
-            String encodeMsg = String.format("%s (%s) should not be altered when Encoded through the ANSI MySQLCodec", charAsString, ref);
-            String decodeMsg = String.format("%s (%s) [%s] should match original value when DECODED through the ANSI MySQLCodec", charAsString, ref, expected);
+            final String expected;
+            final String encodeMsg;
             if (shouldEscape) {
                 expected = ANSI_ESCAPES.get(refChar);
                 encodeMsg = String.format("%s (%s) should have been escaped when Encoded through the ANSI MySQLCodec", charAsString, ref);
+            } else {
+                expected = charAsString;
+                encodeMsg = String.format("%s (%s) should not be altered when Encoded through the ANSI MySQLCodec", charAsString, ref);
             }
-            Matcher<String> encodeExpect = new IsEqual<>(expected);
-            Matcher<String> decodeExpect = new IsEqual<>(charAsString);
-            errorCollector.checkThat(encodeMsg, uitAnsi.encode(EMPTY_CHAR_ARRAY, charAsString), encodeExpect);
-            errorCollector.checkThat(decodeMsg, uitAnsi.decode(expected), decodeExpect);
+
+            String decodeMsg = String.format("%s (%s) [%s] should match original value when DECODED through the ANSI MySQLCodec", charAsString, ref, expected);
+
+            assertAll(testName,
+                    () -> assertEquals(expected, uitAnsi.encode(EMPTY_CHAR_ARRAY, charAsString), encodeMsg),
+                    () -> assertEquals(charAsString, uitAnsi.decode(expected), decodeMsg)
+                    );
         }
     }
     @Test
@@ -101,10 +105,10 @@ public class MySQLCodecTest {
             String encodeMsg = String.format("%s (%s) should not be escaped when in the immunity list provided to Encoded through the ANSI MySQLCodec", charAsString, refChar);
             String decodeMsg = String.format("%s (%s) [%s] should match original value when Encoded through the ANSI MySQLCodec", charAsString, ref, expected);
 
-            Matcher<String> encodeExpect = new IsEqual<>(expected);
-            Matcher<String> decodeExpect = new IsEqual<>(charAsString);
-            errorCollector.checkThat(encodeMsg, uitAnsi.encode(immuneChars, charAsString), encodeExpect);
-            errorCollector.checkThat(decodeMsg, uitAnsi.decode(expected), decodeExpect);
+            assertAll(testName,
+                    () -> assertEquals(expected, uitAnsi.encode(immuneChars, charAsString), encodeMsg),
+                    () ->  assertEquals(charAsString, uitAnsi.decode(expected), decodeMsg)
+                    );
         }
     }
     /** Upper case letters should not be mutated by the implementation.*/
@@ -135,10 +139,10 @@ public class MySQLCodecTest {
             String encodeMsg = String.format("%s (%s) should not be changed when Encoded through the Standard MySQLCodec", charAsString, ref);
             String decodeMsg = String.format("%s (%s) [%s] should match original value when Encoded through the Standard MySQLCodec", charAsString, ref, expected);
 
-            Matcher<String> encodeExpect = new IsEqual<>(expected);
-            Matcher<String> decodeExpect = new IsEqual<>(charAsString);
-            errorCollector.checkThat(encodeMsg, uitMySqlStandard.encode(EMPTY_CHAR_ARRAY, charAsString), encodeExpect);
-            errorCollector.checkThat(decodeMsg, uitMySqlStandard.decode(expected), decodeExpect);
+            assertAll(testName,
+                    () ->   assertEquals(expected, uitMySqlStandard.encode(EMPTY_CHAR_ARRAY, charAsString), encodeMsg),
+                    () -> assertEquals(charAsString, uitMySqlStandard.decode(expected), decodeMsg)
+                    );
         }
     }
 
@@ -158,14 +162,12 @@ public class MySQLCodecTest {
             String encodeMsg = String.format("%s (%s) should have been escaped when Encoded through the Standard MySQLCodec", charAsString, refChar);
             String decodeMsg = String.format("%s (%s) [%s] should match original value when Encoded through the Standard MySQLCodec", charAsString, ref, expected);
 
-            Matcher<String> encodeExpect = new IsEqual<>(expected);
-            Matcher<String> decodeExpect = new IsEqual<>(charAsString);
-            errorCollector.checkThat(encodeMsg, uitMySqlStandard.encode(EMPTY_CHAR_ARRAY, charAsString), encodeExpect);
-            errorCollector.checkThat(decodeMsg, uitMySqlStandard.decode(expected), decodeExpect);
-
+            assertAll(testName,
+                    () ->  assertEquals(expected, uitMySqlStandard.encode(EMPTY_CHAR_ARRAY, charAsString), encodeMsg),
+                    () ->  assertEquals(charAsString, uitMySqlStandard.decode(expected), decodeMsg)
+                    );
         }
     }
-
     @Test
     public void testStandardEncodeWithImmuneSet() {
         //These values normally fall under the encodeNonAlphaNumeric test content.
@@ -174,15 +176,15 @@ public class MySQLCodecTest {
         for (char refChar : immuneChars) {
             int ref = refChar;
             String charAsString = "" + refChar;
-          //Typically, we should expect the encode to be the original value prefixed by two backslashes.
+            //Typically, we should expect the encode to be the original value prefixed by two backslashes.
             String expected =  charAsString;
             String encodeMsg = String.format("%s (%s) should not be escaped when in the immunity list provided to Encoded through the Standard MySQLCodec", charAsString, refChar);
             String decodeMsg = String.format("%s (%s) [%s] should match original value when Encoded through the Standard MySQLCodec", charAsString, ref, expected);
 
-            Matcher<String> encodeExpect = new IsEqual<>(expected);
-            Matcher<String> decodeExpect = new IsEqual<>(charAsString);
-            errorCollector.checkThat(encodeMsg, uitMySqlStandard.encode(immuneChars, charAsString), encodeExpect);
-            errorCollector.checkThat(decodeMsg, uitMySqlStandard.decode(expected), decodeExpect);
+            assertAll(testName,
+                    () -> assertEquals(expected, uitMySqlStandard.encode(immuneChars, charAsString), encodeMsg),
+                    () ->  assertEquals(charAsString, uitMySqlStandard.decode(expected), decodeMsg)
+                    );
         }
     }
     /**
@@ -196,10 +198,10 @@ public class MySQLCodecTest {
             String encodeMsg = String.format("%s (%s) should have been escaped when Encoded through the Standard MySQLCodec", charAsString, (int) refChar.charValue());
             String decodeMsg = String.format("%s (%s) [%s] should match original value when Encoded through the Standard MySQLCodec", charAsString, (int) refChar.charValue(), expected);
 
-            Matcher<String> encodeExpect = new IsEqual<>(expected);
-            Matcher<String> decodeExpect = new IsEqual<>(charAsString);
-            errorCollector.checkThat(encodeMsg, uitMySqlStandard.encode(EMPTY_CHAR_ARRAY, charAsString), encodeExpect);
-            errorCollector.checkThat(decodeMsg, uitMySqlStandard.decode(expected), decodeExpect);
+            assertAll(testName,
+                    () ->   assertEquals(expected, uitMySqlStandard.encode(EMPTY_CHAR_ARRAY, charAsString), encodeMsg),
+                    () ->  assertEquals(charAsString, uitMySqlStandard.decode(expected), decodeMsg)
+                    );
         }
     }
 
@@ -212,7 +214,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn(null);
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(1)).next();
@@ -229,7 +231,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\'').thenReturn(null);
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
@@ -246,7 +248,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\'').thenReturn('A');
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
@@ -262,7 +264,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\'').thenReturn('\'');
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertEquals('\'', decChar.charValue());
+        assertEquals('\'', decChar.charValue());
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
@@ -279,7 +281,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('A');
 
         Character decChar = uitAnsi.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(1)).next();
@@ -296,7 +298,7 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn(null);
 
         Character decChar = uitMySqlStandard.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(1)).next();
@@ -312,35 +314,42 @@ public class MySQLCodecTest {
         Mockito.when(mockPushback.next()).thenReturn('\\').thenReturn(null);
 
         Character decChar = uitMySqlStandard.decodeCharacter(mockPushback);
-        Assert.assertNull(decChar);
+        assertNull(decChar);
 
         Mockito.verify(mockPushback, Mockito.times(1)).mark();
         Mockito.verify(mockPushback, Mockito.times(2)).next();
         Mockito.verify(mockPushback, Mockito.times(1)).reset();
 
     }
-
     @Test
-    public void testCreateAnsiByInt() {
+    public void testCreateAnsiByInt() throws Exception {
         MySQLCodec codec = new MySQLCodec(MySQLCodec.ANSI_MODE);
-        Object configMode = Whitebox.getInternalState(codec, "mode");
-        Assert.assertEquals(Mode.ANSI, configMode);
+        Object configMode = getField(codec, "mode");
+        assertEquals(Mode.ANSI, configMode);
     }
 
     @Test
-    public void testCreateStandardByInt() {
+    public void testCreateStandardByInt() throws Exception {
         MySQLCodec codec = new MySQLCodec(MySQLCodec.MYSQL_MODE);
-        Object configMode = Whitebox.getInternalState(codec, "mode");
-        Assert.assertEquals(Mode.STANDARD, configMode);
+        Object configMode = getField(codec, "mode");
+        assertEquals(Mode.STANDARD, configMode);
+    }
+
+    private Object getField(Object target, String fieldName) throws Exception {
+        Field field = target.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        return field.get(target);
     }
 
     @Test
     public void testCreateUnsupportedModeByInt() {
-        exEx.expect(IllegalArgumentException.class);
         String message = String.format("No Mode for %s. Valid references are MySQLStandard: %s or ANSI: %s", Integer.MIN_VALUE, MySQLCodec.MYSQL_MODE, MySQLCodec.ANSI_MODE);
-        exEx.expectMessage(message);
-        new MySQLCodec(Integer.MIN_VALUE);
 
+        IllegalArgumentException exEx = assertThrows(IllegalArgumentException.class, () -> {
+            new MySQLCodec(Integer.MIN_VALUE);
+        });
+
+        assertEquals(message, exEx.getMessage());
     }
     private static class InclusiveRangePair {
         private final int upperInclusive;
