@@ -1152,9 +1152,7 @@ public class DefaultSecurityConfiguration implements SecurityConfiguration {
      * {@inheritDoc}
      */
     public boolean getDisableIntrusionDetection() {
-        String value = properties.getProperty( DISABLE_INTRUSION_DETECTION );
-        if ("true".equalsIgnoreCase(value)) return true;
-        return false;    // Default result
+        return getESAPIProperty( DISABLE_INTRUSION_DETECTION, false );
     }
 
     /**
