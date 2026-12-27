@@ -344,6 +344,40 @@ public class DefaultSecurityConfigurationTest {
         assertFalse(secConf.getDisableIntrusionDetection());
     }
 
+    /**
+     * getDisableIntrusionDetection must accept the same values as the other
+     * boolean properties, so that it agrees with getBooleanProp.
+     */
+    @Test
+    public void testGetDisableIntrusionDetectionYesNo() {
+        DefaultSecurityConfiguration secConf = this.createWithProperty(DISABLE_INTRUSION_DETECTION, "yes");
+        assertTrue(secConf.getDisableIntrusionDetection());
+
+        secConf = this.createWithProperty(DISABLE_INTRUSION_DETECTION, "no");
+        assertFalse(secConf.getDisableIntrusionDetection());
+
+        secConf = this.createWithProperty(DISABLE_INTRUSION_DETECTION, "maybe");
+        assertFalse(secConf.getDisableIntrusionDetection());
+    }
+
+    /**
+     * Subclasses that override getESAPIProperty must see that override used
+     * by getDisableIntrusionDetection (issue #248).
+     */
+    @Test
+    public void testGetDisableIntrusionDetectionUsesGetESAPIProperty() {
+        DefaultSecurityConfiguration secConf = new DefaultSecurityConfiguration(new Properties()) {
+            @Override
+            protected boolean getESAPIProperty(String key, boolean def) {
+                if (DISABLE_INTRUSION_DETECTION.equals(key)) {
+                    return true;
+                }
+                return super.getESAPIProperty(key, def);
+            }
+        };
+        assertTrue(secConf.getDisableIntrusionDetection());
+    }
+
     @Test
     public void testNoSuchPropFile(){
         try {
